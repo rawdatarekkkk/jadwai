@@ -139,7 +139,7 @@ def export_exam(ident:str,user=Depends(administrator),db=Depends(db_session)):
     for a in row.result['assignments']:
         halls=a.get('halls')
         status='Published' if row.published_at else 'Draft' if halls is not None else 'Draft: dates and times only'
-        writer.writerow([safe(v) for v in [a['date'],a['start_time'],a['end_time'],a.get('exam_type','midterm'),a.get('duration_minutes',120),a['course_code'],a['course_name'],'; '.join(p['program_or_cohort']+(f' / semester {p["semester"]}' if p.get('semester') else '') for p in a['programs']),a.get('students') or '','; '.join(h['room_code'] for h in halls or []),'; '.join(h.get('invigilator_name') or '' for h in halls or []),status]])
+        writer.writerow([safe(v) for v in [a['date'],a['start_time'],a['end_time'],a.get('label') or LABELS.get(a.get('exam_type','midterm'),'Midterm'),a.get('duration_minutes',120),a['course_code'],a['course_name'],'; '.join(p['program_or_cohort']+(f' / semester {p["semester"]}' if p.get('semester') else '') for p in a['programs']),a.get('students') or '','; '.join(h['room_code'] for h in halls or []),'; '.join(h.get('invigilator_name') or '' for h in halls or []),status]])
     return Response('\ufeff'+stream.getvalue(),media_type='text/csv; charset=utf-8',headers={'Content-Disposition':f'attachment; filename="JadwAI-{csv_kind(row)}-{row.snapshot["settings"]["start_date"]}.csv"'})
 
 

@@ -844,3 +844,19 @@ def test_exam_dates_take_the_nearest_year():
     assert find_dates('17 to 29 october', today) == (date(2026, 10, 17), date(2026, 10, 29))
     assert find_dates('from 26 december to 14 january', today) == (date(2026, 12, 26), date(2027, 1, 14))
     assert find_dates('10 to 20 january', today) == (date(2027, 1, 10), date(2027, 1, 20))
+
+
+def test_chat_memory_does_not_leak_into_new_questions():
+    """Found on the live demo (28 Nov 2026): in one chat, an earlier "Monday 12:00" was added to later full questions."""
+    from app.assistant_context import with_context
+    memory = {'subject': 'instructors', 'instructors': ['i1'], 'days': ['Monday'], 'window': (720, 721), 'schedule_focus': {'kind': 'exams'}, 'exam_run': 'e1'}
+    course = with_context('when does machine learning meet?', {'intent': 'course_schedule', 'slots': {'courses': ['c1']}}, memory)
+    assert not course['slots'].get('days') and not course['slots'].get('window')
+    person = with_context("show me hana zaki's schedule", {'intent': 'instructor_schedule', 'slots': {'instructors': ['i2']}}, memory)
+    assert not person['slots'].get('days')
+    follow = with_context('and g8?', {'intent': 'group_schedule', 'slots': {'groups': ['g8']}}, memory)
+    assert follow['slots'].get('days') == ['Monday']  # a real follow-up keeps the day
+    published = with_context('is the timetable published?', {'intent': 'unknown', 'slots': {}}, memory)
+    assert published['intent'] == 'unknown'
+    pdf = with_context('download the pdf for software engineering year 2', {'intent': 'download_pdf', 'slots': {'programmes': ['Software Engineering'], 'year': 2}}, memory)
+    assert pdf['intent'] == 'download_pdf' and pdf['slots']['schedule_kind'] == 'teaching'

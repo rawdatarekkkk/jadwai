@@ -1069,7 +1069,9 @@ def answer(meaning, view, ar):
             mine = sorted((s for s in view['sessions'] if s['activity_id'] in set(ids) and (not slots.get('days') or s['day'] in slots['days'])),
                           key=lambda s: (order.index(s['day']) if s['day'] in order else 9, s['start_minute'], s['code']))
             course = next(iter(names))
-            lines = [say(ar, f"{course}: {len(mine)} sessions in {len(ids)} sections", f"{course}: {len(mine)} محاضرة في {len(ids)} شعبة")]
+            on = slots.get('days') or []
+            lines = [say(ar, f"{course}: {len(mine)} session{'' if len(mine) == 1 else 's'}" + (f" on {', '.join(on)}" if on else '') + f" ({len(ids)} section{'' if len(ids) == 1 else 's'})",
+                         f"{course}: {len(mine)} محاضرة" + (f" يوم {'، '.join(AR_DAYS.get(d, d) for d in on)}" if on else '') + f" ({len(ids)} شعبة)")]
             lines += [f"• {s['code']} · " + describe(s, ar, ('room', 'instructor')) for s in mine[:40]]
             if len(mine) > 40:
                 lines.append(say(ar, f'… and {len(mine) - 40} more.', f'… و{len(mine) - 40} أخرى.'))

@@ -556,7 +556,7 @@ export function Timetable({
       </section>
       {administrator && selectedRun && !activeRun(selectedRun) && <label className="check-label"><input type="checkbox" checked={historical} disabled={busy||!!pending} onChange={e=>{setHistorical(e.target.checked);requestKey.current=null;}}/>{lang==="ar"?"إعادة الإنشاء من المدخلات المحفوظة للمسودة المختارة؛ تجاهل التغييرات الحالية":"Generate from the selected draft’s saved inputs, ignoring current input changes"}</label>}
       {administrator && !historical && <PartPlan ws={ws} ar={lang==="ar"} parts={parts} base={selectedRun} disabled={busy||!!pending} change={p=>{setParts(p);requestKey.current=null;}}/>}
-      {administrator && selectedRun?.progress && !selectedRun.progress.complete && <p className="notice" role="status">{lang==="ar"?`جزء من الجدول: ${selectedRun.progress.scheduled_sessions} من ${selectedRun.progress.total_sessions} حصة. المتبقي: ${selectedRun.progress.remaining_programmes.map(u=>unitLabel(u,true)).join("، ")}`:`Part of the timetable: ${selectedRun.progress.scheduled_sessions} of ${selectedRun.progress.total_sessions} sessions. Still to schedule: ${selectedRun.progress.remaining_programmes.map(u=>unitLabel(u,false)).join(", ")}`}</p>}
+      {administrator && selectedRun?.progress && !selectedRun.progress.complete && selectedRun.status === "completed" && <p className="notice" role="status">{lang==="ar"?`جزء من الجدول: ${selectedRun.progress.scheduled_sessions} من ${selectedRun.progress.total_sessions} حصة. المتبقي: ${selectedRun.progress.remaining_programmes.map(u=>unitLabel(u,true)).join("، ")}`:`Part of the timetable: ${selectedRun.progress.scheduled_sessions} of ${selectedRun.progress.total_sessions} sessions. Still to schedule: ${selectedRun.progress.remaining_programmes.map(u=>unitLabel(u,false)).join(", ")}`}</p>}
       {administrator && <RunSettings ws={ws} ar={lang==="ar"} settings={settings} change={v=>{setSettings(v);requestKey.current=null;}} disabled={busy||!!pending}/>}
       {(error || errorKind) && (
         <div className="error" role="alert">
@@ -600,7 +600,7 @@ export function Timetable({
                   {new Date(r.created_at).toLocaleString(
                     lang === "ar" ? "ar-EG" : "en-GB",
                   )}{" "}
-                  · v{r.input_version} · {statusText(r)}{r.name ? ` · ${r.name}` : ""}{r.published_at ? " ✓" : ""}
+                  · v{r.input_version} · {r.published_at ? (lang === "ar" ? "الجدول المنشور ✓" : "Published timetable ✓") : statusText(r)}{r.name && !(r.published_at && /^published timetable/i.test(r.name)) ? ` · ${r.name}` : ""}
                 </option>
               ))}
             </select>

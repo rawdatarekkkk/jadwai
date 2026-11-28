@@ -138,6 +138,9 @@ def with_context(text, meaning, memory):
         explicit_teaching = bool(re.search(EXPLICIT_TEACHING, text.lower()))
         focus = (memory or {}).get('schedule_focus') or {}
         kind = 'exams' if explicit_exam else 'teaching' if explicit_teaching else focus.get('kind')
+        # "the PDF for Software Engineering year 2" / "for G7": a weekly timetable scope, unless exams are named.
+        if kind == 'exams' and not explicit_exam and any(meaning['slots'].get(k) for k in ('programmes', 'year', 'groups')):
+            kind = 'teaching'
         if not kind and (memory or {}).get('exam_run') and not (memory or {}).get('run'):
             kind = 'exams'  # compatibility for chats created before schedule_focus
         if kind:
@@ -159,6 +162,9 @@ def with_context(text, meaning, memory):
     keep_time = lambda s: {**s, 'days': s.get('days') or memory.get('days', []),
                            'window': s.get('window') or (memory.get('window') if not s.get('days') else None)}
 
+    from app.assistant_basics import PUBLISHED
+    if PUBLISHED.search(text):
+        return meaning  # "is the timetable published?" is about the timetable, not the remembered person
     # "Is it free at 2?" / "her schedule on Monday" / "what about 10:00?": the remembered subject.
     if not named and subject and (intent == 'unknown' or intent in KIND_OF) and (back or when or has(text, ASK_WORDS + SCHEDULE_WORDS)):
         if subject == 'free_rooms':
@@ -167,7 +173,8 @@ def with_context(text, meaning, memory):
             return {**meaning, 'intent': SUBJECTS[subject], 'slots': {**keep_time(slots), subject: memory[subject]}, 'from_memory': True}
 
     # "And G8?" / "what about Dr. Ahmed?": a new subject, the same day and time as before.
-    short = len(text.split()) <= 5 or text.startswith(FOLLOW_UP)
+    # Only a real follow-up: "And G8?", "what about Dr. Ahmed?" or a bare name, not a full new question.
+    short = len(text.split()) <= 2 or text.startswith(FOLLOW_UP)
     if named and intent in KIND_OF and not when and short and (memory.get('days') or memory.get('window')):
         return {**meaning, 'slots': keep_time(slots), 'from_memory': True}
 

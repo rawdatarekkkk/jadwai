@@ -1019,7 +1019,7 @@ Saved timetables are never changed. A manual move or a change of instructor crea
 
 Students and instructors see only the published timetable, and only their own sessions. Timetables are exported as server-generated landscape PDF pages with descriptive names, and as CSV. A statistics report gives sessions per day, overlap counts, room use and preference satisfaction.
 
-\section{Examination timetables}
+\section{Examination timetables}\label{impl-exams}
 
 Figure~\ref{fig:exam-pipeline} shows how an examination timetable is built. Each course has an exam plan: a number of quizzes, a midterm, an optional second-chance midterm and a final. Each exam type has its own length and start times. The number of students per exam is the sum of its groups' sizes, and each advising student is a cohort of their own. The examination model:
 \begin{itemize}
@@ -1031,6 +1031,8 @@ Figure~\ref{fig:exam-pipeline} shows how an examination timetable is built. Each
 The exam period excludes Fridays by default and any dates the administrator lists, such as public holidays. Seminars, capstones, theses, internships and projects start unticked for quizzes, because they usually have none.
 It then minimises, in order of weight: extra exams for advising students, two exams on one day, exams on consecutive days, the busiest exam slot, and the number of halls in use. A lower bound on unavoidable consecutive-day exams is computed first. When the dates cannot avoid them, the administrator is told how many are unavoidable and what would reduce them, such as more exam dates or two exams per day.
 
+\paragraph{Quizzes and the teaching timetable.} Quizzes take place during the teaching weeks, so they are planned from the published teaching timetable, in one of two ways chosen by the administrator. \emph{Outside class time} (the default), no quiz may overlap a class of any of the course's groups, use a hall that is in use for teaching at that time, or be supervised by a TA who is teaching then. Quiz start times follow the teaching periods, with one more at 17:30 after the last class, because a course taught to many groups often has no common free period during the day. \emph{During the course's own class}, the administrator chooses tutorials, laboratories and/or lectures; each section of a course then sits the quiz in one of its own sessions in the period, in that room and supervised by that session's teacher, and the course uses the first chosen kind of class it has. The daily limit per group is kept wherever the classes allow it. In a one-week period each class occurs once, so a group whose classes of several courses fall on the same weekday may have more quizzes on one day than the limit; such groups are named and a longer period is suggested. The validator checks both ways independently: no quiz meets a class of its groups or a hall in use for teaching, and every in-class quiz is held in one of its own section's sessions. Without a published teaching timetable, quizzes outside class time are generated with a warning that class times were not checked, and quizzes in class cannot be generated.
+
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}
@@ -1038,21 +1040,26 @@ It then minimises, in order of weight: extra exams for advising students, two ex
 \node[jbox, w] (plan) at (0,0) {Exam plan of each\\course};
 \node[jbox, w] (period) at (0,-17mm) {Exam period minus\\Fridays and holidays};
 \node[jbox, w] (halls) at (0,-34mm) {Exam halls and\\TA invigilators};
+\node[jbox, w] (teach) at (0,-51mm) {Published teaching\\timetable (quizzes)};
+\node[jprop, w] (inclass) at (50mm,-64mm) {Quizzes in class: one of\\each section's sessions};
 \node[jcheck, w] (cap) at (50mm,-17mm) {Capacity checks:\\days, seats, TAs};
 \node[jprop, w] (dates) at (100mm,-17mm) {CP-SAT: dates\\and start times};
 \node[jbox, w] (advice) at (100mm,5mm) {Advice: more dates or\\a higher daily limit};
 \node[jprop, w] (pack) at (100mm,-40mm) {Halls and invigilators,\\day by day};
 \node[jcheck, w] (valid) at (50mm,-40mm) {Independent\\validator};
 \draw[thick] (plan.east) -- ++(4mm,0) coordinate (a);
-\draw[thick] (halls.east) -- ++(4mm,0) coordinate (b);
+\draw[thick] (teach.east) -- ++(4mm,0) coordinate (b);
+\draw[thick] (halls.east) -- ++(4mm,0);
 \draw[thick] (a) -- (b);
 \draw[jarr] (period.east) -- (cap.west);
 \draw[jarr] (cap) -- node[jlab, above]{pass} (dates);
 \draw[jarr] (cap.north) |- node[jlab, above, pos=0.75]{fail} (advice.west);
 \draw[jarr] (dates) -- (pack);
 \draw[jarr] (pack) -- (valid);
+\draw[jarr] (teach.south) |- node[jlab, above, pos=0.75]{in class} (inclass.west);
+\draw[jarr] (inclass) -- (valid);
 \end{tikzpicture}
-\caption{How an examination timetable is built. Dates and times are chosen first with seat and hall limits at every moment, then halls and invigilators are assigned day by day; the validator checks the result independently, including that every second chance comes before its final.}
+\caption{How an examination timetable is built. Dates and times are chosen first with seat and hall limits at every moment, then halls and invigilators are assigned day by day; the validator checks the result independently, including that every second chance comes before its final. Quizzes use the published teaching timetable, either to stay outside class time or to be held in each section's own class.}
 \label{fig:exam-pipeline}
 \end{figure}
 
@@ -1542,6 +1549,7 @@ On 28 November 2026 the demonstration workspace (780 weekly sessions, 174 groups
 \tightlist
 \item \textbf{Teaching timetable.} All 780 sessions were placed in three automatic parts of about four minutes each and passed validation. The days were uneven, however: 195 sessions on Saturday against 95 on Thursday. A term for the busiest day on campus was therefore added to the objective and to the independent recount. Regenerated, the days carried 127 to 131 sessions each; empty periods between classes fell from 36 to 20 and long days from 270 to 0 minutes, at the cost of 9 more group-days on campus across 174 groups.
 \item \textbf{Quiz~1.} 102 quizzes of 30 minutes over six days were placed in seconds with no hall or invigilator clash.
+\item \textbf{Quizzes and the teaching timetable.} A later test of the same week (10--15 October) found that quizzes had ignored the teaching timetable, so a quiz could fall in a class of its own groups. With the two ways now offered (Section~\ref{impl-exams}), outside class time placed all 102 quizzes with no clash with a class, a hall in use or a teaching TA; 27 of them were at 17:30, mostly courses taught to 20 groups, which have no common free period during the day. In class, each of the 649 tutorial and laboratory sections received its quiz in its own room with its own teacher. In one week, 118 groups had two quizzes on one day because their classes of several courses fall on the same weekday; over two weeks this fell to 28. Both results passed the independent checks.
 \item \textbf{Midterms through JAI.} The request ``make the midterm schedule from 17 to 29 October, max 2 exams per day for each program'' produced 102 two-hour midterms inside the period, with no Friday, no clash and enough seats for every exam.
 \item \textbf{Finals.} 102 three-hour finals and 102 second-chance midterms were placed in 18 days. In 53 courses the second chance came after the final, and 13 exams fell on 7 January, a public holiday in Egypt. A rule placing each second chance before its final and a list of dates to skip were added; regenerated with 7 January skipped, no exam was on that day and no second chance followed its final.
 \end{itemize}

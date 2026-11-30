@@ -36,6 +36,31 @@ Engineering question & Tests, seeded faults and measured runs & As planned \\
 \label{tab:rq-method}
 \end{table}
 
+Figure~\ref{fig:research-design} shows the same mapping as a diagram.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\tikzset{q/.style={jbox, text width=40mm}, e/.style={jprop, text width=66mm}}
+\node[q] (rq1) at (0,0) {RQ1 extraction accuracy};
+\node[q] (rq2) at (0,-13mm) {RQ2 asking instead of guessing};
+\node[q, dashed] (rq3) at (0,-29mm) {RQ3 effort versus manual entry};
+\node[q] (rq4) at (0,-43mm) {RQ4 base versus fine-tuned model};
+\node[q] (eng) at (0,-57mm) {Engineering question};
+\node[e, minimum height=20mm] (corpus) at (66mm,-6.5mm) {144 development statements in four language categories;\\rule parser and local model, one scorer};
+\node[e] (study) at (66mm,-29mm) {Participant study (not run; future work)};
+\node[e] (jai) at (66mm,-43mm) {Four fine-tuning rounds; automatic checks and two blind ratings};
+\node[e] (sys) at (66mm,-57mm) {Tests, timed runs, a supervisor-style test and a comparison with a real GIU timetable};
+\draw[jarr] (rq1.east) -- (corpus.west |- rq1.east);
+\draw[jarr] (rq2.east) -- (corpus.west |- rq2.east);
+\draw[jarr, dashed] (rq3) -- (study);
+\draw[jarr] (rq4) -- (jai);
+\draw[jarr] (eng) -- (sys);
+\end{tikzpicture}
+\caption{The research questions and the evidence used for each. RQ1 and RQ2 share the same runs on the development corpus; RQ3 was not conducted.}
+\label{fig:research-design}
+\end{figure}
+
 \paragraph{What the study does not claim.} It does not compare JadwAI's solver with other timetabling systems, it does not claim that the prototype covers what systems such as UniTime cover~\cite{muller2025itc}, and it does not estimate how well any method would perform on unseen statements written by real administrators.
 
 \section{The system under study}\label{meth-system}

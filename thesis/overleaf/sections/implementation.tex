@@ -117,13 +117,40 @@ Each rule is mandatory or preferred. A mandatory rule holds in every valid timet
 \label{fig:constraint-arabic}
 \end{figure}
 
-\paragraph{Review and approval.} Figure~\ref{fig:constraint-arabic} shows an interpretation before review. Every proposal, whatever its source, is validated against the current records and calendar. It is then shown beside the original statement with every field editable, and any clarification questions are listed. An approved proposal becomes a draft rule, and only rules the administrator then approves enter the inputs of the next generation. Approved rules can be revoked but not silently changed. Input changes never alter an existing timetable; instead, older drafts are marked as generated before the latest change.
+\paragraph{Review and approval.} Figure~\ref{fig:constraint-arabic} shows an interpretation before review, and Figure~\ref{fig:rule-lifecycle} the whole life of a rule. Every proposal, whatever its source, is validated against the current records and calendar. It is then shown beside the original statement with every field editable, and any clarification questions are listed. An approved proposal becomes a draft rule, and only rules the administrator then approves enter the inputs of the next generation. Approved rules can be revoked but not silently changed. Input changes never alter an existing timetable; instead, older drafts are marked as generated before the latest change.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\tikzset{w/.style={text width=34mm}}
+\node[jperson, w] (text) at (0,0) {Requirement typed\\in English or Arabic};
+\node[jprop, w] (interp) at (50mm,0) {Rule parser,\\then local model};
+\node[jdec] (dec) at (100mm,0) {Decision?};
+\node[jbox, w] (ask) at (100mm,20mm) {Clarifying question\\or ``unsupported''};
+\node[jcheck, w] (review) at (100mm,-22mm) {Review: every field\\shown and editable};
+\node[jbox, w] (draft) at (50mm,-22mm) {Draft rule};
+\node[jcheck, w] (approve) at (0,-22mm) {Approved rule};
+\node[jbox, w] (used) at (0,-42mm) {Used by the next\\generation};
+\node[jbox, w] (reject) at (100mm,-42mm) {Rejected\\(kept in the log)};
+\draw[jarr] (text) -- (interp);
+\draw[jarr] (interp) -- (dec);
+\draw[jarr] (dec) -- node[jlab, right]{clarify / unsupported} (ask);
+\draw[jarr] (ask.west) -| node[jlab, above, pos=0.3]{administrator answers} (interp.north);
+\draw[jarr] (dec) -- node[jlab, right]{ready / conflict} (review);
+\draw[jarr] (review) -- node[jlab, above]{accept} (draft);
+\draw[jarr] (draft) -- node[jlab, above]{approve} (approve);
+\draw[jarr] (approve) -- (used);
+\draw[jarr] (review) -- node[jlab, right]{reject} (reject);
+\end{tikzpicture}
+\caption{The life of a rule. Nothing the parser or the model proposes reaches the solver until the administrator has reviewed it and then approved the resulting draft rule.}
+\label{fig:rule-lifecycle}
+\end{figure}
 
 \paragraph{External model adapter.} An adapter for a commercial model (GPT-5.4 mini) uses the same contract. It is switched off by default and was never called (Section~\ref{baselines}).
 
 \section{Timetable generation}
 
-\paragraph{Saved inputs.} Generation starts by saving an unchangeable copy of every input: calendar, records, approved rules and locks, objective profile and solver settings. The copy is stored with a fingerprint. The worker solves from this copy, so a timetable can always be traced to exactly the inputs it was built from.
+\paragraph{Saved inputs.} Figure~\ref{fig:generation} gives an overview of generation. It starts by saving an unchangeable copy of every input: calendar, records, approved rules and locks, objective profile and solver settings. The copy is stored with a fingerprint. The worker solves from this copy, so a timetable can always be traced to exactly the inputs it was built from.
 
 \paragraph{Solver model.} Each session has separate decisions for its time, its room and, per activity, its instructor. This avoids a variable for every combination of time, room and instructor. An activity keeps one instructor for all its weekly sessions. No-overlap constraints keep the sessions of each room, instructor, group and advising student apart. Times are minutes from the start of the teaching week. The hard rules cover:
 \begin{itemize}
@@ -156,6 +183,35 @@ Workload is penalised in rising steps, so that moving a session from a busy inst
 
 \paragraph{Repair suggestions.} When no timetable exists, JadwAI looks for what the administrator could change: approved rules, locks, instructors' days off and daily limits. It relaxes all of them and then restores them a few at a time while a timetable still exists. What remains is a minimal set of changes, which is checked with the validator on a repaired timetable. The suggestions are only shown; they are never applied automatically. Physical limits, such as rooms, eligible instructors and the calendar, are never relaxed.
 
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\tikzset{w/.style={text width=34mm}}
+\node[jbox, w] (snap) at (0,0) {Saved copy of\\all inputs};
+\node[jcheck, w] (checks) at (48mm,0) {Input checks};
+\node[jdec] (big) at (100mm,0) {More than\\600 sessions?};
+\node[jbox, w] (repair) at (48mm,20mm) {Reasons and\\repair suggestions};
+\node[jprop, w] (parts) at (100mm,-26mm) {Split into parts\\(programme years)};
+\node[jprop, w] (solve) at (48mm,-26mm) {CP-SAT places one part\\around earlier parts};
+\node[jcheck, w] (valid) at (0,-26mm) {Score recount and\\independent validator};
+\node[jbox, w] (draftt) at (0,-48mm) {Saved draft};
+\node[jcheck, w] (pub) at (48mm,-48mm) {Publish\\(validated again)};
+\draw[jarr] (snap) -- (checks);
+\draw[jarr] (checks) -- node[jlab, above]{pass} (big);
+\draw[jarr] (checks) -- node[jlab, right]{fail} (repair);
+\draw[jarr] (big) -- node[jlab, right]{yes} (parts);
+\draw[jarr] (big) -- node[jlab, above, sloped]{no: one run} (solve.north east);
+\draw[jarr] (parts) -- (solve);
+\draw[jarr] (solve) -- (valid);
+\draw[jarr] (valid) -- (draftt);
+\draw[jarr] (draftt) -- node[jlab, below]{complete} (pub);
+\draw[jarr] (valid.north) -- ++(0,5mm) -| node[jlab, above, pos=0.25]{next part} ([xshift=-10mm]solve.north);
+\end{tikzpicture}
+\caption{How a teaching timetable is generated. A large timetable is built in parts, each placed around the fixed sessions of earlier parts and checked as a whole; only a complete timetable can be published.}
+\label{fig:generation}
+\end{figure}
+
 \section{Independent validation}
 
 The validator is a separate module that does not import the solver's model-building code. It recomputes completeness, period fit, eligibility, the doctor/TA split, room suitability and capacity, overlaps for rooms, instructors, groups and advising students, approved rules, locks, weekly limits and daily policies. It works directly from the saved timetable and the saved inputs. Its report gives each violation with the sessions, resources, times and rules involved. It also lists how many items each check evaluated, which checks did not apply, and which limits were not configured. A check that could not run counts as not evaluated, never as passed. An incomplete or invalid result is never kept as a validated draft.
@@ -168,7 +224,7 @@ Students and instructors see only the published timetable, and only their own se
 
 \section{Examination timetables}
 
-Each course has an exam plan: a number of quizzes, a midterm, an optional second-chance midterm and a final. Each exam type has its own length and start times. The number of students per exam is the sum of its groups' sizes, and each advising student is a cohort of their own. The examination model:
+Figure~\ref{fig:exam-pipeline} shows how an examination timetable is built. Each course has an exam plan: a number of quizzes, a midterm, an optional second-chance midterm and a final. Each exam type has its own length and start times. The number of students per exam is the sum of its groups' sizes, and each advising student is a cohort of their own. The examination model:
 \begin{itemize}
 \item assigns each exam to dates and halls whose seats cover its students, splitting a large exam over several halls when needed;
 \item gives every hall in use a TA invigilator;
@@ -178,17 +234,67 @@ Each course has an exam plan: a number of quizzes, a midterm, an optional second
 The exam period excludes Fridays by default and any dates the administrator lists, such as public holidays. Seminars, capstones, theses, internships and projects start unticked for quizzes, because they usually have none.
 It then minimises, in order of weight: extra exams for advising students, two exams on one day, exams on consecutive days, the busiest exam slot, and the number of halls in use. A lower bound on unavoidable consecutive-day exams is computed first. When the dates cannot avoid them, the administrator is told how many are unavoidable and what would reduce them, such as more exam dates or two exams per day.
 
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\tikzset{w/.style={text width=34mm}}
+\node[jbox, w] (plan) at (0,0) {Exam plan of each\\course};
+\node[jbox, w] (period) at (0,-17mm) {Exam period minus\\Fridays and holidays};
+\node[jbox, w] (halls) at (0,-34mm) {Exam halls and\\TA invigilators};
+\node[jcheck, w] (cap) at (50mm,-17mm) {Capacity checks:\\days, seats, TAs};
+\node[jprop, w] (dates) at (100mm,-17mm) {CP-SAT: dates\\and start times};
+\node[jbox, w] (advice) at (100mm,5mm) {Advice: more dates or\\a higher daily limit};
+\node[jprop, w] (pack) at (100mm,-40mm) {Halls and invigilators,\\day by day};
+\node[jcheck, w] (valid) at (50mm,-40mm) {Independent\\validator};
+\draw[thick] (plan.east) -- ++(4mm,0) coordinate (a);
+\draw[thick] (halls.east) -- ++(4mm,0) coordinate (b);
+\draw[thick] (a) -- (b);
+\draw[jarr] (period.east) -- (cap.west);
+\draw[jarr] (cap) -- node[jlab, above]{pass} (dates);
+\draw[jarr] (cap.north) |- node[jlab, above, pos=0.75]{fail} (advice.west);
+\draw[jarr] (dates) -- (pack);
+\draw[jarr] (pack) -- (valid);
+\end{tikzpicture}
+\caption{How an examination timetable is built. Dates and times are chosen first with seat and hall limits at every moment, then halls and invigilators are assigned day by day; the validator checks the result independently, including that every second chance comes before its final.}
+\label{fig:exam-pipeline}
+\end{figure}
+
 \section{The JAI assistant}\label{evidence-jai}
 
 JAI is a chat panel in JadwAI that answers questions and prepares tasks.
 
-\paragraph{How a message is handled.}
+\paragraph{How a message is handled.} Figure~\ref{fig:jai-flow} summarises the steps.
 \begin{enumerate}
 \item \textbf{Built-in patterns.} Patterns in English, formal Arabic and Egyptian Arabic recognise common questions and commands immediately. Examples are whether a room or instructor is free, a group's timetable, when a course meets, free rooms, how many rooms, instructors or groups there are, lists of laboratories, whether a timetable is published, generating a timetable for a programme or year, exam timetables, PDFs, publishing and the state of the latest run. A rule typed in the chat is read by the built-in parser first, as on the Constraints page. A request to publish the examination timetable is always answered by a pattern, because the fine-tuned model did not learn it (Section~\ref{evidence-jai-results}).
 \item \textbf{Chat memory.} Each chat remembers the last room, instructor, group, course, days, time and timetable it discussed. A follow-up such as ``and on Monday?'' can be completed from this memory.
 \item \textbf{The local model.} Messages that the patterns do not cover go to the local model. It may explain the facts supplied to it, discuss trade-offs and prepare at most one action. Every action is validated against the same contract as the corresponding page and is carried out only after the administrator confirms it.
 \end{enumerate}
 The model runs on the same server through Ollama, so no message or record leaves the machine. On the laptop used in this project, one model answer takes between one and six minutes. The measurements therefore concern behaviour, not interactive speed.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\tikzset{w/.style={text width=33mm}}
+\node[jperson, w] (msg) at (0,0) {Message in English\\or Arabic};
+\node[jdec] (pat) at (39mm,0) {Built-in\\pattern?};
+\node[jbox, w] (memory) at (79mm,0) {Completed from chat\\memory if a follow-up};
+\node[jprop, w] (model) at (39mm,-24mm) {Local model with\\the verified guide};
+\node[jcheck, w] (safe) at (79mm,-24mm) {Reply safeguards};
+\node[jbox, w] (answer) at (119mm,-12mm) {Answer from the\\saved data, or an\\action to confirm};
+\node[jcheck, w] (confirm) at (119mm,-36mm) {Administrator\\confirms};
+\node[jbox, w] (api) at (119mm,-56mm) {Same API and checks\\as the pages};
+\draw[jarr] (msg) -- (pat);
+\draw[jarr] (pat) -- node[jlab, above]{yes} (memory);
+\draw[jarr] (pat) -- node[jlab, right]{no} (model);
+\draw[jarr] (model) -- (safe);
+\draw[jarr] (memory) -- (answer);
+\draw[jarr] (safe) -- (answer);
+\draw[jarr] (answer) -- node[jlab, right]{action} (confirm);
+\draw[jarr] (confirm) -- (api);
+\end{tikzpicture}
+\caption{How JAI handles a message. Built-in patterns answer most everyday questions immediately; the local model handles the rest. Any change JAI proposes runs only after the administrator confirms it, through the same API and checks as the pages.}
+\label{fig:jai-flow}
+\end{figure}
 
 \paragraph{Verified guide.} A first evaluation showed that the model invented details about JadwAI, for example a ``third-party provider'' and instructors who ``can edit'' a published timetable. A guide of 25 short statements was therefore written, each checked against the application code. For each message, the (at most three) statements whose keywords match are included in the prompt. The instructions require the model to use only those statements for questions about JadwAI and otherwise to say that it is not sure.
 

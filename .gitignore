@@ -30,3 +30,4 @@ thesis/overleaf.zip
 deploy/.env
 deploy/*.env
 deploy/data/
+thesis/.figcheck/

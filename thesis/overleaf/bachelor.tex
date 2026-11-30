@@ -33,9 +33,21 @@
 \graphicspath{{figures/}} % added: screenshots live in figures/
 \usepackage{float}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,shapes.geometric,calc}
+% Shared style for the thesis diagrams: grey boxes propose, thick boxes check or approve.
+\tikzset{
+  jbox/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, text width=27mm, fill=white, font=\small, execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  jprop/.style={jbox, fill=gray!12},
+  jcheck/.style={jbox, very thick},
+  jperson/.style={jbox, rounded corners=8pt, dashed},
+  jdec/.style={draw, diamond, aspect=2.2, align=center, font=\scriptsize, inner sep=1pt, fill=white},
+  jarr/.style={-{Stealth[length=2mm]}, thick},
+  jlab/.style={font=\scriptsize, align=center, inner sep=2pt}}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+% Bar-chart legends: one small filled square per series.
+\pgfplotsset{/pgfplots/ybar legend/.style={/pgfplots/legend image code/.code={\draw[##1,/tikz/.cd,yshift=-0.25em] (0cm,0cm) rectangle (7pt,0.8em);}},
+  /pgfplots/xbar legend/.style={/pgfplots/legend image code/.code={\draw[##1,/tikz/.cd,yshift=-0.25em] (0cm,0cm) rectangle (7pt,0.8em);}}}
 \usepackage{subfig}
 \usepackage{array}
 % \usepackage{xtab}

@@ -86,7 +86,43 @@ Rooms in use per period (mean / peak) & 40 / 63 & 50 / 82 \\
 \label{tab:real}
 \end{table}
 
-\paragraph{Results.} Table~\ref{tab:real} summarises the comparison. The weekly shape of each cohort is close to the real one: the cosine similarity of the cohorts' sessions per day averages 0.90 (1 is identical), and 0.66 per day and period. Course by course, on average 69\% of the days a course has in the real timetable are also days JadwAI uses for it (all of them for 59 of 143 courses, none for 17), but only 31\% of the real (day, period) slots are the same, and 41 courses share no slot at all. Random placement would share about 17\% of days and 3\% of slots, so the overlap is not chance, yet JadwAI does not reproduce the real timetable, and it was not asked to: many different timetables satisfy the same planning. The largest differences are in 6th-semester electives, where JadwAI is free to choose among many valid days. JadwAI leaves fewer empty periods between classes and uses the first and last periods less, which follows from its convenience objective. It uses more rooms at the same time, partly because the placeholder rooms (used in 320 of 1{,}489 session-periods) make more rooms available than the real campus offers in this model.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=days, ybar, bar width=3.2mm, width=0.5\textwidth, height=5.2cm, ymin=0, ymax=25,
+  ylabel={Share of teaching (\%)}, symbolic x coords={Sat,Sun,Mon,Tue,Wed,Thu}, xtick=data, title={By weekday}, title style={font=\small},
+  enlarge x limits=0.12, tick label style={font=\scriptsize}, label style={font=\small}]
+\addplot[fill=black!70] coordinates {(Sat,11) (Sun,19) (Mon,19) (Tue,20) (Wed,18) (Thu,13)};
+\addplot[fill=black!15] coordinates {(Sat,11) (Sun,20) (Mon,20) (Tue,19) (Wed,18) (Thu,13)};
+\end{axis}
+\begin{axis}[at={(days.east)}, anchor=west, xshift=10mm, ybar, bar width=3.2mm, width=0.46\textwidth, height=5.2cm, ymin=0, ymax=35,
+  symbolic x coords={08:30,10:15,12:00,13:45,15:45}, xtick=data, title={By period}, title style={font=\small},
+  enlarge x limits=0.14, tick label style={font=\scriptsize}, legend style={at={(0.5,-0.2)}, anchor=north, legend columns=-1, draw=none, font=\small, /tikz/every even column/.append style={column sep=4mm}}]
+\addplot[fill=black!70] coordinates {(08:30,14) (10:15,26) (12:00,27) (13:45,22) (15:45,10)};
+\addplot[fill=black!15] coordinates {(08:30,8) (10:15,27) (12:00,29) (13:45,28) (15:45,8)};
+\legend{Published GIU timetable, JadwAI run 2}
+\end{axis}
+\end{tikzpicture}
+\caption{Where teaching falls in the week in the published Spring 2024 timetable and in JadwAI's run~2 from the same staff planning (1{,}555 and 1{,}489 session-periods). The days match closely; JadwAI uses the first and last periods less.}
+\label{fig:real-shape}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xbar, bar width=4mm, width=0.8\textwidth, height=4.6cm, xmin=0, xmax=80, xlabel={Share of a course's real days or slots also used by JadwAI (\%)},
+  symbolic y coords={Same day and period, Same day}, ytick=data, enlarge y limits=0.45, nodes near coords, nodes near coords style={font=\scriptsize},
+  label style={font=\small}, tick label style={font=\small}, legend style={at={(0.5,-0.35)}, anchor=north, legend columns=-1, draw=none, font=\small, /tikz/every even column/.append style={column sep=4mm}}]
+\addplot[fill=black!70] coordinates {(69,Same day) (31,Same day and period)};
+\addplot[fill=black!15] coordinates {(17,Same day) (3,Same day and period)};
+\legend{JadwAI run 2 (mean of 143 courses), Random placement}
+\end{axis}
+\end{tikzpicture}
+\caption{Course-by-course agreement with the published timetable. JadwAI shares far more days and slots with it than random placement would, but places most courses at different times.}
+\label{fig:real-overlap}
+\end{figure}
+
+\paragraph{Results.} Table~\ref{tab:real} and Figures~\ref{fig:real-shape} and~\ref{fig:real-overlap} summarise the comparison. The weekly shape of each cohort is close to the real one: the cosine similarity of the cohorts' sessions per day averages 0.90 (1 is identical), and 0.66 per day and period. Course by course, on average 69\% of the days a course has in the real timetable are also days JadwAI uses for it (all of them for 59 of 143 courses, none for 17), but only 31\% of the real (day, period) slots are the same, and 41 courses share no slot at all. Random placement would share about 17\% of days and 3\% of slots, so the overlap is not chance, yet JadwAI does not reproduce the real timetable, and it was not asked to: many different timetables satisfy the same planning. The largest differences are in 6th-semester electives, where JadwAI is free to choose among many valid days. JadwAI leaves fewer empty periods between classes and uses the first and last periods less, which follows from its convenience objective. It uses more rooms at the same time, partly because the placeholder rooms (used in 320 of 1{,}489 session-periods) make more rooms available than the real campus offers in this model.
 
 \paragraph{Limits.} The real figures per group are read from cell text, which is not always consistent; lectures without a group number are counted for every group of their stream. Design and Physical Therapy are only partly comparable because their grid layout differs from the staff planning (Design has 258 real teaching cells against 116 JadwAI session-periods). The rule ``nearest whole number of 90-minute sessions'' schedules 16\% fewer minutes than planned. Rooms, TAs and some lecturers are placeholders, and real room features and capacities were not modelled, so room figures are not comparable in detail. The days off were copied from the real timetable rather than derived by JadwAI. The comparison therefore shows that JadwAI produces a complete, valid timetable of the same scale and weekly shape from the university's own planning; it does not show that it is better or worse than the published timetable, which reflects constraints that were not available here.
 
@@ -306,7 +342,29 @@ Cases won (12 ties) & 6 & 14 \\
 \label{tab:jai-rating-v4}
 \end{table}
 
-The rating favoured v4 on both the earlier and the new cases, unlike the automatic checks. The largest differences were an off-topic request for a poem (4 against 20 points), which v3 did not decline, the Arabic story request (8 against 20) and the Arabic portal question (10 against 20). v4 lost most clearly on an Arabic question about special rooms (14 against 10) and on one Arabic GPU question (10 against 4), where it quoted an internal interface path. Four cases received the minimum score for both models, among them a formal Arabic request to publish the examination timetable.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=a, ybar, bar width=3.2mm, width=0.5\textwidth, height=5cm, ymin=1, ymax=5, ylabel={Mean score (1--5)},
+  symbolic x coords={Correct,Logical,Helpful,Natural}, xtick=data, title={v1 and v3 (19 cases)}, title style={font=\small},
+  enlarge x limits=0.18, tick label style={font=\scriptsize}, legend style={font=\scriptsize, draw=none, at={(0.5,-0.22)}, anchor=north, legend columns=-1, /tikz/every even column/.append style={column sep=3mm}}]
+\addplot[fill=black!15] coordinates {(Correct,3.3) (Logical,3.3) (Helpful,3.1) (Natural,3.2)};
+\addplot[fill=black!45] coordinates {(Correct,3.7) (Logical,3.6) (Helpful,3.6) (Natural,3.5)};
+\legend{v1, v3}
+\end{axis}
+\begin{axis}[at={(a.east)}, anchor=west, xshift=10mm, ybar, bar width=3.2mm, width=0.5\textwidth, height=5cm, ymin=1, ymax=5,
+  symbolic x coords={Correct,Logical,Helpful,Natural}, xtick=data, title={v3 and v4 (32 cases)}, title style={font=\small},
+  enlarge x limits=0.18, tick label style={font=\scriptsize}, legend style={font=\scriptsize, draw=none, at={(0.5,-0.22)}, anchor=north, legend columns=-1, /tikz/every even column/.append style={column sep=3mm}}]
+\addplot[fill=black!45] coordinates {(Correct,3.5) (Logical,3.6) (Helpful,3.6) (Natural,3.7)};
+\addplot[fill=black!80] coordinates {(Correct,4.0) (Logical,4.1) (Helpful,4.1) (Natural,4.2)};
+\legend{v3, v4}
+\end{axis}
+\end{tikzpicture}
+\caption{Mean scores in the two blind ratings (Tables~\ref{tab:jai-rating} and~\ref{tab:jai-rating-v4}). Each later round was preferred on every criterion; scores from the two sheets are not comparable with each other.}
+\label{fig:jai-ratings}
+\end{figure}
+
+Figure~\ref{fig:jai-ratings} compares the two ratings by criterion. The rating favoured v4 on both the earlier and the new cases, unlike the automatic checks. The largest differences were an off-topic request for a poem (4 against 20 points), which v3 did not decline, the Arabic story request (8 against 20) and the Arabic portal question (10 against 20). v4 lost most clearly on an Arabic question about special rooms (14 against 10) and on one Arabic GPU question (10 against 4), where it quoted an internal interface path. Four cases received the minimum score for both models, among them a formal Arabic request to publish the examination timetable.
 
 \paragraph{Examination publishing fixed in code.} Because four training rounds did not teach the model to turn ``publish the exam schedule'' into the publish action, this request is now recognised by a built-in pattern before the model is called, in English, formal Arabic and Egyptian Arabic. It prepares the publish action for the examination timetable on screen or named in the message and asks the administrator to confirm; when an examination and a teaching draft, or several examination drafts, could be meant, it asks which one instead of choosing. Twenty-five tests cover the wordings of the held-out family and the ambiguous cases. This is a change to the system, not to the model, so it does not alter the measurements above.
 
@@ -325,6 +383,24 @@ On 28 November 2026 the demonstration workspace (780 weekly sessions, 174 groups
 \item \textbf{Midterms through JAI.} The request ``make the midterm schedule from 17 to 29 October, max 2 exams per day for each program'' produced 102 two-hour midterms inside the period, with no Friday, no clash and enough seats for every exam.
 \item \textbf{Finals.} 102 three-hour finals and 102 second-chance midterms were placed in 18 days. In 53 courses the second chance came after the final, and 13 exams fell on 7 January, a public holiday in Egypt. A rule placing each second chance before its final and a list of dates to skip were added; regenerated with 7 January skipped, no exam was on that day and no second chance followed its final.
 \end{itemize}
+
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, bar width=5mm, width=0.85\textwidth, height=5.5cm, ymin=0, ymax=225, ylabel={Sessions},
+  symbolic x coords={Saturday,Sunday,Monday,Tuesday,Wednesday,Thursday}, xtick=data, enlarge x limits=0.1,
+  nodes near coords, nodes near coords style={font=\tiny}, tick label style={font=\small}, legend style={at={(0.5,-0.2)}, anchor=north, legend columns=-1, draw=none, font=\small, /tikz/every even column/.append style={column sep=4mm}}]
+\addplot[fill=black!70] coordinates {(Saturday,195) (Sunday,138) (Monday,149) (Tuesday,102) (Wednesday,101) (Thursday,95)};
+\addplot[fill=black!15] coordinates {(Saturday,131) (Sunday,130) (Monday,127) (Tuesday,131) (Wednesday,131) (Thursday,130)};
+\legend{Before the busiest-day term, After}
+\end{axis}
+\end{tikzpicture}
+\caption{Teaching sessions per weekday in the whole-university timetable of the demonstration workspace (780 sessions), before and after the busiest campus day was added to the objective.}
+\label{fig:week-balance}
+\end{figure}
+
+Figure~\ref{fig:week-balance} shows the effect of the busiest-day term on the teaching timetable.
 
 The test found eleven faults, all corrected with regression tests. Five were in the exam page and its exports (a page that scrolled sideways, drafts that could not be told apart, a summary that gave every exam two hours, a file name and an empty programme column). One was a garbled sentence on the teaching page, and five were in JAI: it read ``for each program'' as a programme name, ignored ``including second-chance midterms'', missed Egyptian Arabic date ranges such as ``17 to 29 October'' written with the short preposition \emph{li-}, chose next year for dates that had just passed, and answered ``how many exams can a program have per day?'' with a list of programmes. Repeated sign-ins by the checking script were blocked by the login rate limit, as designed.
 

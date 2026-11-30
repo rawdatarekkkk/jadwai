@@ -23,6 +23,12 @@ const QUESTIONS: Record<string, [string, string]> = {
   preferences_need_an_instructor: ["Preferences can only be set for instructors.", "التفضيلات تُحدد للمدرسين فقط."],
   unrecognised_request: ["This request is not one JadwAI can turn into a rule. Try a time someone can't teach, a preferred time, or a daily limit.", "لا يستطيع JadwAI تحويل هذا الطلب إلى قيد. جرّب وقتًا لا يمكن التدريس فيه أو وقتًا مفضلًا أو حدًا يوميًا."],
 };
+/** Instructors whose name shares a name word with the typed text ("Dr. Ahmed" -> every Ahmed), at most eight. */
+export function matching(text: string, ws: Workspace) {
+  const typed = new Set(text.toLowerCase().replace(/[^\p{L}\s]/gu, " ").split(/\s+/).filter(w => w.length > 2 && !["can", "cant", "not", "teach", "before", "after", "the", "sunday", "monday", "tuesday", "wednesday", "thursday", "saturday", "friday"].includes(w)));
+  return ws.records.filter(r => r.kind === "instructors").map(r => String((r as { name?: string }).name || ""))
+    .filter(n => n.toLowerCase().replace(/^dr\.?\s*/, "").split(/\s+/).some(w => typed.has(w))).sort().slice(0, 8);
+}
 export const question = (code: string, ar: boolean) => QUESTIONS[code]?.[ar ? 1 : 0]
   ?? (code.startsWith("no_groups_in_year_") ? (ar ? `لا توجد مجموعات في السنة ${code.slice(18)}.` : `There are no groups in year ${code.slice(18)}.`) : code.replace(/_/g, " "));
 
@@ -49,7 +55,11 @@ export function TypedConstraint({ ws, lang, t, refresh }: { ws: Workspace; lang:
   // turn the text into ready rules.
   const interpret = () => !gpt ? interpretBuiltin() : run(async () => {
     const quick = await api<Saved>("/proposals/interpret", "POST", { text, request_key: requestKey("parser:" + text) }, ws.version);
-    if (quick.record.output.decision === "ready") { setSaved(quick); return; }
+    // Ask the slow model only when the parser could not read the sentence. A question it can ask now
+    // (which Ahmed? which day? which time?) is shown at once: the model cannot answer those either.
+    const out = quick.record.output;
+    const unread = (out.unsupported || []).includes("unrecognised_request") || (out.clarifications || []).includes("rule_type_and_strength_required");
+    if (out.decision === "ready" || !unread) { setSaved(quick); return; }
     setModelSince(Date.now());
     try {
       const job = await api<{ status: string; proposal_id: string | null }>("/model-calls", "POST", { text, request_key: requestKey("gpt:" + text) }, ws.version);
@@ -81,7 +91,7 @@ export function TypedConstraint({ ws, lang, t, refresh }: { ws: Workspace; lang:
     {output && <div className="meaning-preview" aria-live="polite">
       <span className="eyebrow">{output.decision === "ready" ? t("interpretation") : output.proposals.length ? t("needsClarification") : t("notUnderstood")}</span>
       {output.proposals.map((p, i) => { const m = describeRule(p.data, ws.records, t); return <p key={i}>{m.subject} · {m.type}<br /><bdi>{m.detail}</bdi> · {t(p.data.strength)}</p>; })}
-      {[...output.clarifications, ...output.unsupported].map(c => <p key={c} className="error">{question(c, ar)}</p>)}
+      {[...output.clarifications, ...output.unsupported].map(c => <p key={c} className="error">{question(c, ar)}{c === "ambiguous_instructor" && matching(saved?.record.text || text, ws).length > 0 && <> {ar ? "المطابقون:" : "Matching:"} {matching(saved?.record.text || text, ws).join(ar ? "، " : ", ")}.</>}</p>)}
       {output.decision === "ready" && !saved?.review && <button className="btn primary" disabled={busy} onClick={() => void create()}>{t("createDrafts")}</button>}
     </div>}
   </section>;

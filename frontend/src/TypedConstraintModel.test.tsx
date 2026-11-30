@@ -38,3 +38,15 @@ test('Interpret skips the slow model when the built-in parser already gives read
  expect(calls.some(c=>c.path==='/api/model-calls')).toBe(false);
  expect(screen.getByRole('button',{name:'Create draft rules'})).toBeTruthy();
 });
+test('Interpret shows the parser question at once when it only needs a name, day or time (no slow model call)',async()=>{
+ const calls:{path:string}[]=[];
+ const ambiguous={id:'q2',review:null,record:{text:"Dr. Ahmed can't teach Sunday before 10:30",origin:'parser',output:{decision:'clarify',proposals:[],clarifications:['ambiguous_instructor'],unsupported:[]}}};
+ vi.stubGlobal('fetch',vi.fn(async(path:string)=>{calls.push({path});return {ok:true,status:200,json:async()=>path.includes('/configuration')?{enabled:true,provider:'local'}:path==='/api/proposals/interpret'?ambiguous:{proposals:[]}};}));
+ render(<TypedConstraint ws={ws} lang="en" t={k=>words.en[k]} refresh={vi.fn(async()=>{})}/>);
+ fireEvent.change(screen.getByRole('textbox'),{target:{value:"Dr. Ahmed can't teach Sunday before 10:30"}});
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Interpret'}) as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(screen.getByRole('button',{name:'Interpret'}));
+ await waitFor(()=>expect(calls.some(c=>c.path==='/api/proposals/interpret')).toBe(true));
+ await new Promise(r=>setTimeout(r,50));
+ expect(calls.some(c=>c.path==='/api/model-calls')).toBe(false);
+});

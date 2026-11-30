@@ -9,9 +9,12 @@ export type ExamPlan = {
   starts: Partial<Record<"quiz" | "midterm" | "makeup" | "final", string[]>>;
   skip: string[];
   makeupStudents: Record<string, number>;
+  /** Quizzes: outside the groups' classes, or during each group's own class of the course. */
+  quizPlacement: "outside_classes" | "in_class";
+  classTypes: ("lecture" | "tutorial" | "lab")[];
 };
-export const DEFAULT_STARTS = { final: ["11:30", "15:00"], makeup: ["09:00"], midterm: ["09:00", "11:15", "13:30"], quiz: ["09:00", "10:15", "11:30", "13:00", "14:15"] };
-export const DEFAULT_PLAN: ExamPlan = { kind: "midterm", quizNumber: 1, quizMinutes: 30, starts: {}, skip: [], makeupStudents: {} };
+export const DEFAULT_STARTS = { final: ["11:30", "15:00"], makeup: ["09:00"], midterm: ["09:00", "11:15", "13:30"], quiz: ["08:30", "10:15", "12:00", "13:45", "15:45", "17:30"] };
+export const DEFAULT_PLAN: ExamPlan = { kind: "midterm", quizNumber: 1, quizMinutes: 30, starts: {}, skip: [], makeupStudents: {}, quizPlacement: "outside_classes", classTypes: ["tutorial", "lab", "lecture"] };
 const TYPES_OF: Record<ExamKind, ("quiz" | "midterm" | "makeup" | "final")[]> = { quiz: ["quiz"], midterm: ["midterm"], final: ["final", "makeup"] };
 
 /** The exams a timetable will hold, from each course's plan: [exam key, label, course]. */
@@ -40,7 +43,8 @@ export function makeupKeys(courses: CatalogCourse[]) {
 }
 
 export function examPlanBody(p: ExamPlan) {
-  return { kind: p.kind, quiz_number: p.quizNumber, quiz_minutes: p.quizMinutes, starts: p.starts, skip: p.skip, makeup_students: p.makeupStudents };
+  return { kind: p.kind, quiz_number: p.quizNumber, quiz_minutes: p.quizMinutes, starts: p.starts, skip: p.skip, makeup_students: p.makeupStudents,
+    ...(p.kind === "quiz" ? { quiz_placement: p.quizPlacement ?? "outside_classes", class_types: p.classTypes ?? ["tutorial", "lab", "lecture"] } : {}) };
 }
 
 /** Create an exam timetable: choose what it is for, then which courses' exams it holds. */
@@ -83,6 +87,24 @@ export function ExamPlanSetup({ ws, ar, value, change }: { ws: Workspace; ar: bo
             {[15, 30, 45, 60].map(m => <option key={m} value={m}>{m} {say("minutes", "دقيقة")}</option>)}
           </select></label>
         </div>
+      )}
+      {value.kind === "quiz" && (
+        <fieldset className="exam-quiz-placement">
+          <legend>{say("When do students take the quiz?", "متى يؤدي الطلاب الاختبار؟")}</legend>
+          <label className="check-label"><input type="radio" name="quiz_placement" checked={(value.quizPlacement ?? "outside_classes") === "outside_classes"} onChange={() => change({ ...value, quizPlacement: "outside_classes" })} />
+            {say("Outside class time: in exam halls, never while one of the course's groups has a class, in a hall used for teaching, or with a TA who is teaching", "خارج مواعيد المحاضرات: في قاعات الامتحانات، لا يتعارض مع محاضرات مجموعات المقرر ولا مع قاعة أو معيد مشغول بالتدريس")}</label>
+          <label className="check-label"><input type="radio" name="quiz_placement" checked={value.quizPlacement === "in_class"} onChange={() => change({ ...value, quizPlacement: "in_class" })} />
+            {say("During the course's own class: each group sits it in its own session, in that room, with that class's teacher", "أثناء محاضرة المقرر نفسه: كل مجموعة في حصتها، في نفس القاعة ومع نفس المدرس")}</label>
+          {value.quizPlacement === "in_class" && <div className="exam-class-types">
+            <span>{say("Use the course's", "استخدم")}</span>
+            {(["tutorial", "lab", "lecture"] as const).map(k => <label key={k} className="check-label"><input type="checkbox" checked={(value.classTypes ?? []).includes(k)}
+              disabled={(value.classTypes ?? []).length === 1 && (value.classTypes ?? []).includes(k)}
+              onChange={e => change({ ...value, classTypes: e.target.checked ? (["tutorial", "lab", "lecture"] as const).filter(x => x === k || (value.classTypes ?? []).includes(x)) : (value.classTypes ?? []).filter(x => x !== k) })} />
+              {({ tutorial: say("tutorial", "السكشن"), lab: say("lab", "المعمل"), lecture: say("lecture", "المحاضرة") })[k]}</label>)}
+            <p className="room-type-help">{say("Each course uses the first ticked kind it has, in this order. The quiz starts when the class starts and uses the first minutes of it. A full week in the period covers every class.", "يستخدم كل مقرر أول نوع محدد لديه بهذا الترتيب. يبدأ الاختبار مع بداية الحصة. أسبوع كامل في الفترة يغطي كل الحصص.")}</p>
+          </div>}
+          <p className="room-type-help">{say("Both use the published teaching timetable.", "كلاهما يعتمد على الجدول الدراسي المنشور.")}</p>
+        </fieldset>
       )}
       <section className="exam-plan-courses">
         <div className="exam-plan-toolbar">

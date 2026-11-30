@@ -534,6 +534,11 @@ def understand(raw, view, previous=None):
         slots['exclude_fridays'] = not has(text, ('include fridays', 'including fridays', 'fridays too', 'with fridays', 'شامل الجمعة', 'بما فيها الجمعة'))
         slots['use_halls'] = not has(text, ('without halls', 'no halls', 'dates and times only', 'بدون قاعات'))
         slots['assign_invigilators'] = not has(text, ('without invigilators', 'no invigilators', 'بدون مراقبين'))
+        # "quiz 1 during the tutorials" / "in class" / "في السكشن": in each group's own class of the course.
+        kinds = [k for k, words in (('tutorial', (r'tutorials?', 'سكشن', 'سكاشن', 'تمارين')), ('lab', (r'labs?', 'معمل', 'معامل')), ('lecture', (r'lectures?', 'محاضره', 'محاضرات')))
+                 if re.search(r'(?:during|in|within|at)\s+(?:the\s+|their\s+|its\s+|each\s+)?(?:own\s+)?(?:' + '|'.join(words[:1]) + r')\b', text) or any(re.search(r'(?:في|اثناء|خلال)\s*(?:ال)?' + w, text) for w in words[1:])]
+        if exam == 'quiz' and (kinds or re.search(r'\b(?:in|during)\s+(?:the\s+)?(?:class|classes)\b|(?:اثناء|خلال|في)\s*(?:ال)?(?:حصه|حصص)', text)):
+            slots['quiz_placement'], slots['class_types'] = 'in_class', kinds or ['tutorial', 'lab', 'lecture']
         daily = re.search(r'(\d+)\s+(?:exams?|quiz(?:zes)?|tests?)?\s*(?:per|a|each)\s+day', text)
         if daily:
             slots['max_exams_per_cohort_day'] = int(daily.group(1))
@@ -1200,12 +1205,19 @@ def answer(meaning, view, ar):
         if kind == 'quiz':
             body.update(quiz_number=slots.get('quiz_number') or 1, quiz_minutes=min(60, max(15, round((slots.get('quiz_minutes') or 30) / 15) * 15)))
             # As on the Exams page: seminars, capstones, theses, internships and projects have no quiz unless ticked there.
+            if slots.get('quiz_placement') == 'in_class':
+                body.update(quiz_placement='in_class', class_types=slots['class_types'])
             if no_quiz := [f"{c['id']}:quiz{body['quiz_number']}" for c in view.get('catalog') or [] if NO_QUIZ.search(c.get('name') or '')]:
                 body['skip'] = no_quiz
         title = {'final': say(ar, 'finals' + (' (with second-chance midterms in the first slot)' if slots.get('include_makeups') else ''), 'النهائي' + (' (والفرصة الثانية في أول فترة)' if slots.get('include_makeups') else '')),
                  'midterm': say(ar, 'midterms', 'منتصف الفصل'),
                  'quiz': say(ar, f"quiz {body.get('quiz_number')} ({body.get('quiz_minutes')} min)", f"الاختبار القصير {body.get('quiz_number')} ({body.get('quiz_minutes')} دقيقة)")}[kind]
         friday_label = say(ar, 'Fridays off', 'بدون أيام الجمعة') if body.get('exclude_fridays', True) else say(ar, 'including Fridays', 'شامل أيام الجمعة')
+        if kind == 'quiz':
+            types = body.get('class_types') or []
+            names = {'tutorial': ('tutorial', 'السكشن'), 'lab': ('lab', 'المعمل'), 'lecture': ('lecture', 'المحاضرة')}
+            friday_label += (say(ar, ", each group in its own " + ' or '.join(names[k][0] for k in types) + ' of the course', '، كل مجموعة في ' + ' أو '.join(names[k][1] for k in types) + ' الخاص بها')
+                             if body.get('quiz_placement') == 'in_class' else say(ar, ', outside class times', '، خارج مواعيد المحاضرات'))
         per_day = body.get('max_exams_per_cohort_day') or 1
         friday_label += say(ar, f', at most {per_day} exam{"s" if per_day > 1 else ""} per programme a day', f'، بحد أقصى {per_day} امتحان لكل برنامج في اليوم')
         return {'text': [say(ar, f'I will create a draft exam timetable for the {title}, {dates[0]} to {dates[1]}, {friday_label}, {scope_label}.',

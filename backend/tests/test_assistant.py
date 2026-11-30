@@ -860,3 +860,19 @@ def test_chat_memory_does_not_leak_into_new_questions():
     assert published['intent'] == 'unknown'
     pdf = with_context('download the pdf for software engineering year 2', {'intent': 'download_pdf', 'slots': {'programmes': ['Software Engineering'], 'year': 2}}, memory)
     assert pdf['intent'] == 'download_pdf' and pdf['slots']['schedule_kind'] == 'teaching'
+
+
+def test_curly_apostrophes_read_like_straight_ones():
+    """Found on the live demo (1 Dec 2026): Mac keyboards type "can’t", which the parser did not recognise."""
+    from app.rule_parser import normalise
+    assert normalise("Dr. Ahmed Nabil can’t teach") == normalise("Dr. Ahmed Nabil can't teach")
+    assert normalise("isn’t “free”") == "isn't \"free\""
+
+
+def test_quiz_in_class_wording():
+    """'during the tutorials' / 'in class' / Arabic 'في السكشن' ask for quizzes in each group's own class; an exam
+    request that mentions a section is not a request to add a student group."""
+    from app.assistant_records import record_kind
+    from app.assistant import normalise
+    assert record_kind(normalise('اعمل كويز 1 من 10 لـ 15 اكتوبر في السكشن')) is None
+    assert record_kind(normalise('ضيف سكشن جديد')) is not None

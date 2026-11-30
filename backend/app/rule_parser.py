@@ -41,8 +41,12 @@ ARABIC_DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')
 TIME = r'(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|ص|م|صباحا|صباحاً|مساء|مساءً|ظهرا|ظهراً)?'
 
 
+# Typographic quotes (Mac and phone keyboards type can’t) count as plain ones.
+QUOTES = str.maketrans({'\u2019': "'", '\u2018': "'", '\u02bc': "'", '\u2032': "'", '\u201c': '"', '\u201d': '"'})
+
+
 def normalise(text):
-    text = unicodedata.normalize('NFKC', text).translate(ARABIC_DIGITS).lower()
+    text = unicodedata.normalize('NFKC', text).translate(ARABIC_DIGITS).translate(QUOTES).lower()
     text = re.sub('[إأآ]', 'ا', text).replace('ى', 'ي').replace('ـ', '')
     return re.sub(r'\s+', ' ', text).strip()
 

@@ -33,7 +33,7 @@ def record_kind(text):
         return None  # "add a rule: Dr. X can't teach Monday": a rule, not a new instructor
     if re.match(r'^(?:i want to |i would like to |i need to |can you |please |عايز |عاوز |محتاج )?(?:add|create|register|اضيف|أضيف|ضيف|اضف|أضف)(?:\s+(?:something|a new one|new|one|حاجة|حاجه))?\s*[.?!]?$', text):
         return ''
-    if not any(w in padded for w in ADD_WORDS) or any(w in text for w in ('timetable', 'schedule', 'جدول')):
+    if not any(w in padded for w in ADD_WORDS) or any(w in text for w in ('timetable', 'schedule', 'جدول', 'quiz', 'midterm', 'final', 'exam', 'كويز', 'ميدترم', 'فاينل', 'امتحان', 'اختبار')):
         return None
     for kind, words in KIND_WORDS.items():
         if any(w in padded for w in words):

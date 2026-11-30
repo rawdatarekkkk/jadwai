@@ -101,3 +101,45 @@ def test_solver_puts_every_second_chance_before_its_final():
     for (course, kind), when in at.items():
         if kind == 'makeup':
             assert when < at[course, 'final']
+
+
+def _quiz_snapshot():
+    """Two one-group courses, two Mondays/Tuesdays, quiz start times 09:00 and 10:15 (30 minutes)."""
+    course = lambda cid, g: {'id': f'{cid}:quiz1', 'course_id': cid, 'code': cid, 'name': cid, 'exam_type': 'quiz', 'duration_minutes': 30,
+                             'label': 'Quiz 1', 'participants': [f'group:{g}'], 'programs': [], 'students': 20}
+    return {'courses': [course('A', 'g1'), course('B', 'g2')], 'missing_cohort_codes': [], 'dates': ['2026-10-05', '2026-10-06'],
+            'starts': {'quiz': ['09:00', '10:15']}, 'max_exams_per_cohort_day': 1, 'time_limit_seconds': 10,
+            'halls': [{'id': 'h1', 'code': 'H1', 'name': 'H1', 'capacity': 50}]}
+
+
+def test_quizzes_avoid_their_groups_classes_and_rooms_in_use():
+    from app.exam_planning import generate_exam_draft, validate_exam_draft
+    snap = _quiz_snapshot()
+    # g1 is in class Monday and Tuesday 08:30-10:00; the only hall is used for teaching Monday and Tuesday 10:15-11:45.
+    snap['teaching'] = {'sessions': [{'weekday': d, 'start': 510, 'end': 600, 'room_id': 'r9', 'instructor_id': 'i1', 'group_ids': ['g1']} for d in ('Monday', 'Tuesday')]
+                        + [{'weekday': 'Monday', 'start': 615, 'end': 705, 'room_id': 'h1', 'instructor_id': 'i2', 'group_ids': ['g3']}]}
+    result = generate_exam_draft(snap)
+    assert result['status'] == 'completed' and result['validation']['passed'], result
+    a = {e['course_code']: e for e in result['assignments']}
+    assert a['A']['start_time'] == '10:15' and a['A']['date'] == '2026-10-06'  # 09:00 is class time; Monday 10:15 the hall is busy
+    assert 'exam_during_class' in result['validation']['checks']
+    moved = [dict(e) for e in result['assignments']]
+    next(e for e in moved if e['course_code'] == 'A').update(start_time='09:00', end_time='09:30')
+    assert 'exam_during_class' in validate_exam_draft(snap, moved)['errors']
+
+
+def test_in_class_quizzes_use_each_sections_own_session():
+    from app.exam_planning import generate_in_class_quizzes, validate_exam_draft
+    snap = _quiz_snapshot()
+    snap.update(mode='in_class', starts={}, halls=[{'id': 'r1', 'code': 'R1', 'name': 'R1', 'capacity': 30}, {'id': 'r2', 'code': 'R2', 'name': 'R2', 'capacity': 30}],
+                invigilators=[{'id': 't1', 'name': 'T1', 'unavailable': []}, {'id': 't2', 'name': 'T2', 'unavailable': []}])
+    # A meets Monday 10:15 in R1 (T1) and Tuesday 12:00 in R1; B meets only Monday 08:30 in R2 (T2).
+    snap['courses'][0].update(id='A:quiz1:a1', section='A-G1', class_type='tutorial', options=[['2026-10-05', '10:15', '10:45', 'r1', 't1'], ['2026-10-06', '12:00', '12:30', 'r1', 't1']])
+    snap['courses'][1].update(id='B:quiz1:b1', section='B-G2', class_type='tutorial', options=[['2026-10-05', '08:30', '09:00', 'r2', 't2']])
+    result = generate_in_class_quizzes(snap)
+    assert result['status'] == 'completed' and result['validation']['passed'], result
+    b = next(e for e in result['assignments'] if e['course_code'] == 'B')
+    assert (b['date'], b['start_time'], b['halls'][0]['room_code'], b['halls'][0]['invigilator_name']) == ('2026-10-05', '08:30', 'R2', 'T2')
+    wrong = [dict(e) for e in result['assignments']]
+    next(e for e in wrong if e['course_code'] == 'B').update(start_time='10:15', end_time='10:45')
+    assert 'quiz_not_in_own_class' in validate_exam_draft(snap, wrong)['errors']

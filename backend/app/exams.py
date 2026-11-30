@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import date,timedelta
 from uuid import uuid4
 from fastapi import APIRouter,Depends,Request
@@ -7,9 +8,9 @@ from pydantic import StringConstraints
 import re
 from pydantic import Field,model_validator
 from app.schemas import Strict
-from app.models import ExamRun,CourseCatalog,Record,Rule,Workspace
+from app.models import ExamRun,CourseCatalog,Record,Rule,Workspace,ScheduleRun
 from app.dependencies import administrator,db_session,lock_workspace,event
-from app.exam_planning import course_inputs,generate_exam_draft,SLOTS,EXAM_TYPES,DEFAULT_STARTS,feasibility_test_cases,DEFAULT_COHORT_RULES,minutes
+from app.exam_planning import clock,course_inputs,generate_exam_draft,generate_in_class_quizzes,WEEKDAYS,SLOTS,EXAM_TYPES,DEFAULT_STARTS,feasibility_test_cases,DEFAULT_COHORT_RULES,minutes
 
 router=APIRouter(prefix='/api/exam-schedules')
 TIME=r'^([01]\d|2[0-3]):[0-5]\d$'
@@ -35,6 +36,12 @@ class ExamInput(Strict):
     skip: list[str]=Field(default_factory=list,max_length=5000)
     # Students expected at a course's second-chance midterm (default: 10% of the course, at least 1).
     makeup_students: dict[str,int]=Field(default_factory=dict,max_length=2000)
+    # Quizzes and the teaching timetable: 'outside_classes' keeps quizzes away from the groups' classes, the
+    # rooms in use and teaching TAs; 'in_class' holds each group's quiz in its own session of the course
+    # (the first of class_types the course has). respect_teaching: None = yes for quizzes, no otherwise.
+    quiz_placement: Literal['outside_classes','in_class']='outside_classes'
+    class_types: list[Literal['lecture','tutorial','lab']]=Field(default_factory=lambda:['tutorial','lab','lecture'],min_length=1,max_length=3)
+    respect_teaching: bool|None=None
     use_halls: bool=True
     assign_invigilators: bool=True
     time_limit_seconds: int=Field(default=20,ge=1,le=300,strict=True)
@@ -70,6 +77,47 @@ def exam_items(body,courses):
                 expected=body.makeup_students.get(row['id']) or (max(1,-(-row['students']//10)) if row['students'] else None)
                 add(row,'makeup',120,'Second-chance midterm',expected)
     return items
+
+
+def teaching_sessions(run):
+    """The published teaching timetable as weekly sessions, with each activity's course, type and groups."""
+    acts={r['id']:r for r in run.snapshot['records'] if r['kind']=='courses'}
+    out=[]
+    for a in run.result.get('assignments',[]):
+        act=acts.get(a['activity_id'])
+        if not act:continue
+        out.append({'weekday':a['day'],'start':a['start_minute'],'end':a['end_minute'],'room_id':a['room_id'],'instructor_id':a['instructor_id'],
+                    'group_ids':act.get('group_ids') or [],'activity_id':act['id'],'code':act.get('code'),'course_id':act.get('course_id'),'activity_type':act.get('activity_type')})
+    return out
+
+
+def in_class_snapshot(snapshot,body,sessions,records):
+    """One quiz per section (activity) of each course, held in one of that section's sessions in the period."""
+    from datetime import date as _date
+    by_course=defaultdict(list)
+    for x in sessions:by_course[x['course_id']].append(x)
+    rooms={r.id:r for r in records if r.kind=='rooms'};people={r.id:r for r in records if r.kind=='instructors'}
+    sizes={r.id:r.data.get('size',0) for r in records if r.kind=='groups'}
+    items,no_class=[],[]
+    for c in snapshot['courses']:
+        mine=by_course.get(c['course_id'],[])
+        kind=next((k for k in body.class_types if any(x['activity_type']==k for x in mine)),None)
+        if not kind:no_class.append(c['code']);continue
+        sections=defaultdict(list)
+        for x in mine:
+            if x['activity_type']==kind:sections[x['activity_id']].append(x)
+        for act,xs in sorted(sections.items(),key=lambda kv:kv[1][0]['code'] or ''):
+            options=[[d,clock(x['start']),clock(min(x['end'],x['start']+c['duration_minutes'])),x['room_id'],x['instructor_id']]
+                     for d in snapshot['dates'] for x in xs if WEEKDAYS[_date.fromisoformat(d).weekday()]==x['weekday']]
+            items.append({**c,'id':f"{c['id']}:{act}",'section':xs[0]['code'],'class_type':kind,'participants':['group:'+g for g in xs[0]['group_ids']],
+                          'students':sum(sizes.get(g,0) for g in xs[0]['group_ids']) or c.get('students'),'options':sorted(options)})
+    used_rooms={o[3] for i in items for o in i['options']};used_people={o[4] for i in items for o in i['options']}
+    groups={r.id:r for r in records if r.kind=='groups'}
+    return {**snapshot,'mode':'in_class','courses':items,'no_class_codes':no_class,'starts':{},
+            'group_names':{g:(groups[g].code or groups[g].name) for i in items for g in (p[6:] for p in i['participants']) if g in groups},
+            'teaching':{'class_types':body.class_types},
+            'halls':[{'id':r.id,'code':r.code,'name':r.name,'capacity':r.data.get('capacity') or 0} for r in rooms.values() if r.id in used_rooms],
+            'invigilators':[{'id':r.id,'code':r.code,'name':r.name,'day_off':r.data.get('day_off'),'unavailable':[]} for r in people.values() if r.id in used_people]}
 
 
 def csv_kind(row):
@@ -115,7 +163,24 @@ def create_exam(body:ExamInput,request:Request,user=Depends(administrator),db=De
         if body.assign_invigilators:
             rules=[r.data for r in db.scalars(select(Rule).where(Rule.status=='approved',Rule.type=='unavailable'))]
             snapshot['invigilators']=[{'id':r.id,'code':r.code,'name':r.name,'day_off':r.data.get('day_off'),'unavailable':[x for x in rules if x['instructor_id']==r.id]} for r in sorted(records,key=lambda r:r.code) if r.kind=='instructors' and r.data.get('position')=='ta']
-    row=ExamRun(id=str(uuid4()),input_version=ws.version,snapshot=snapshot,result=generate_exam_draft(snapshot))
+    in_class=body.kind=='quiz' and body.quiz_placement=='in_class'
+    if in_class or (body.respect_teaching if body.respect_teaching is not None else body.kind=='quiz'):
+        from app.dependencies import fail
+        published=db.scalar(select(ScheduleRun).where(ScheduleRun.published_at.isnot(None)))
+        if not published and (in_class or body.respect_teaching):fail(422,'no_published_timetable')
+        sessions=teaching_sessions(published) if published else None
+        if sessions is None:
+            snapshot['teaching']={'run_id':None,'sessions':[],'missing':True}
+        elif in_class:
+            snapshot=in_class_snapshot(snapshot,body,sessions,records)
+        else:
+            snapshot['teaching']={'run_id':published.id,'sessions':[{k:x[k] for k in ('weekday','start','end','room_id','instructor_id','group_ids')} for x in sessions]}
+            for ta in snapshot.get('invigilators') or []:
+                ta['unavailable']=ta['unavailable']+[{'day':x['weekday'],'start_hour':x['start']/60,'end_hour':x['end']/60,'teaching':True} for x in sessions if x['instructor_id']==ta['id']]
+    result=generate_in_class_quizzes(snapshot) if in_class else generate_exam_draft(snapshot)
+    if (snapshot.get('teaching') or {}).get('missing') and result.get('status')=='completed':
+        result['limitations']=(result.get('limitations') or [])+['No teaching timetable is published, so these quizzes were not checked against class times. Publish the teaching timetable and generate again.']
+    row=ExamRun(id=str(uuid4()),input_version=ws.version,snapshot=snapshot,result=result)
     db.add(row);event(db,ws,user,'exam.generated',f'{len(courses)} course exams: {row.result["status"]}')
     db.commit();return representation(row)
 

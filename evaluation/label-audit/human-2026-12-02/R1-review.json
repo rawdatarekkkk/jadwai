@@ -1,0 +1,595 @@
+{
+ "id": "85eb1e73-355b-458f-b047-169a18a43a9a",
+ "reviewer_id": "R1",
+ "created_at": "2026-12-02 15:51:37.211565+00:00",
+ "record": {
+  "format": "annotation-review-v1",
+  "reviewer_id": "R1",
+  "reviewer_identity_verification": "operator_declared_only",
+  "manifest_sha256": "a2d6af29d0b7a0d765854fcf3ec86b08cf31d79747254474fd6ef3b83009696a",
+  "review_pack_sha256": "dc1fb8ebbebd3370f668931fd7686208643130f9f140d2144b5462b9a5bd0dfe",
+  "guide_version": "annotation-guide-v2-draft",
+  "annotations": [
+   {
+    "id": "jdw-003-en",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "r-lab1",
+        "day": "Tuesday",
+        "start_hour": 12,
+        "end_hour": 14,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "Clear room, day, and whole-hour times; a closure is a mandatory room-unavailable rule."
+   },
+   {
+    "id": "jdw-003-ar",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "r-lab1",
+        "day": "Tuesday",
+        "start_hour": 12,
+        "end_hour": 14,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "Clear room, day, and whole-hour times; a closure is a mandatory room-unavailable rule."
+   },
+   {
+    "id": "jdw-003-arz",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "r-lab1",
+        "day": "Tuesday",
+        "start_hour": 12,
+        "end_hour": 14,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "Clear room, day, and whole-hour times; a closure is a mandatory room-unavailable rule."
+   },
+   {
+    "id": "jdw-003-mixed",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "r-lab1",
+        "day": "Tuesday",
+        "start_hour": 12,
+        "end_hour": 14,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "Clear room, day, and whole-hour times; a closure is a mandatory room-unavailable rule."
+   },
+   {
+    "id": "jdw-004-en",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "group_unavailable",
+        "group_id": "g-cs2a",
+        "day": "Wednesday",
+        "start_hour": 14,
+        "end_hour": 16,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "jdw-004-ar",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "group_unavailable",
+        "group_id": "g-cs2a",
+        "day": "Wednesday",
+        "start_hour": 14,
+        "end_hour": 16,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "jdw-004-arz",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "group_unavailable",
+        "group_id": "g-cs2a",
+        "day": "Wednesday",
+        "start_hour": 14,
+        "end_hour": 16,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "jdw-004-mixed",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "group_unavailable",
+        "group_id": "g-cs2a",
+        "day": "Wednesday",
+        "start_hour": 14,
+        "end_hour": 16,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "jdw-007-en",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "i-nour-hassan",
+        "day": "Monday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      },
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "i-nour-hassan",
+        "day": "Tuesday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "jdw-007-ar",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "i-nour-hassan",
+        "day": "Monday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      },
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "i-nour-hassan",
+        "day": "Tuesday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "jdw-007-arz",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "i-nour-hassan",
+        "day": "Monday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      },
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "i-nour-hassan",
+        "day": "Tuesday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "jdw-007-mixed",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "i-nour-hassan",
+        "day": "Monday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      },
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "i-nour-hassan",
+        "day": "Tuesday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "design-002-en",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "design-studio",
+        "day": "Tuesday",
+        "start_hour": 12,
+        "end_hour": 14,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "design-002-ar",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "design-studio",
+        "day": "Tuesday",
+        "start_hour": 12,
+        "end_hour": 14,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "design-002-arz",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "design-studio",
+        "day": "Tuesday",
+        "start_hour": 12,
+        "end_hour": 14,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "design-002-mixed",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "design-studio",
+        "day": "Tuesday",
+        "start_hour": 12,
+        "end_hour": 14,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "design-005-en",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "design-salma",
+        "day": "Sunday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      },
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "design-studio",
+        "day": "Monday",
+        "start_hour": 16,
+        "end_hour": 18,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "design-005-ar",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "design-salma",
+        "day": "Sunday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      },
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "design-studio",
+        "day": "Monday",
+        "start_hour": 16,
+        "end_hour": 18,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "design-005-arz",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "design-salma",
+        "day": "Sunday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      },
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "design-studio",
+        "day": "Monday",
+        "start_hour": 16,
+        "end_hour": 18,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "Clear"
+   },
+   {
+    "id": "design-005-mixed",
+    "annotation": {
+     "decision": "ready",
+     "proposals": [
+      {
+       "kind": "rule",
+       "data": {
+        "type": "unavailable",
+        "instructor_id": "design-salma",
+        "day": "Sunday",
+        "start_hour": 8,
+        "end_hour": 10,
+        "strength": "mandatory"
+       }
+      },
+      {
+       "kind": "rule",
+       "data": {
+        "type": "room_unavailable",
+        "room_id": "design-studio",
+        "day": "Monday",
+        "start_hour": 16,
+        "end_hour": 18,
+        "strength": "mandatory"
+       }
+      }
+     ],
+     "clarifications": [],
+     "unsupported": []
+    },
+    "rationale": "clear"
+   },
+   {
+    "id": "design-008-en",
+    "annotation": {
+     "decision": "clarify",
+     "proposals": [],
+     "clarifications": [
+      "unknown_instructor"
+     ],
+     "unsupported": []
+    },
+    "rationale": "No instrcutor with this name"
+   },
+   {
+    "id": "design-008-ar",
+    "annotation": {
+     "decision": "clarify",
+     "proposals": [],
+     "clarifications": [
+      "unknown_instructor"
+     ],
+     "unsupported": []
+    },
+    "rationale": "No instructor with this name"
+   },
+   {
+    "id": "design-008-arz",
+    "annotation": {
+     "decision": "clarify",
+     "proposals": [],
+     "clarifications": [
+      "unknown_instructor"
+     ],
+     "unsupported": []
+    },
+    "rationale": "No instructor with this name"
+   },
+   {
+    "id": "design-008-mixed",
+    "annotation": {
+     "decision": "clarify",
+     "proposals": [],
+     "clarifications": [
+      "unknown_instructor"
+     ],
+     "unsupported": []
+    },
+    "rationale": "No instructor with this name"
+   }
+  ],
+  "adjudicated": false,
+  "review_protocol": "single-admin-review-v1",
+  "reviewer_role": "administrator",
+  "review_protocol_sha256": "9c23ec7e4d96632712764e5ecaf4004a9d654f4cbd52d001e18d83e66394b233"
+ }
+}

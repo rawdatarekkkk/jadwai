@@ -1,0 +1,31 @@
+{
+ "reviewer": "R1",
+ "items": 24,
+ "families": [
+  "design-family-002",
+  "design-family-005",
+  "design-family-008",
+  "family-003",
+  "family-004",
+  "family-007"
+ ],
+ "decision_agreement": 24,
+ "decision_kappa": 1.0,
+ "exact_agreement": 24,
+ "exact_wilson_95": [
+  0.8620194241710247,
+  1
+ ],
+ "families_fully_agreed": 6,
+ "exact_by_language": {
+  "ar": "6/6",
+  "arz": "6/6",
+  "en": "6/6",
+  "mixed": "6/6"
+ },
+ "confusion": {
+  "ready->ready": 20,
+  "clarify->clarify": 4
+ },
+ "disagreements": []
+}

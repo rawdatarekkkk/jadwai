@@ -251,11 +251,47 @@ def ceil_half(value):
     return math.ceil(value * 2) / 2
 
 
+# Words the reader relies on. A small misspelling of one of them ("unavailabe", "wedensday", "perfers") is corrected
+# before reading, so a typo does not send the sentence to the slow model. Names and codes are never changed.
+SPELLING = ('unavailable', 'available', 'cannot', 'teach', 'teaching', 'prefers', 'prefer', 'preferred', 'classes', 'class',
+            'lecture', 'lectures', 'tutorial', 'tutorials', 'sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday',
+            'morning', 'mornings', 'afternoon', 'afternoons', 'evening', 'before', 'after', 'between', 'only', 'every', 'closed',
+            'schedule', 'scheduled', 'maximum', 'minimum', 'hours', 'weekly', 'daily', 'never', 'free', 'busy', 'until', 'from')
+
+
+def _distance(a, b):
+    """Damerau-Levenshtein distance (adjacent swaps count as one edit), stopping early above 2."""
+    prev2, prev = None, list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, cb in enumerate(b, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
+            if prev2 is not None and i > 1 and j > 1 and ca == b[j - 2] and a[i - 2] == cb:
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        prev2, prev = prev, cur
+    return prev[-1]
+
+
+def fix_spelling(text):
+    """Replace a misspelt keyword by the one keyword it is closest to (1 edit, or 2 for words of 8+ letters)."""
+    def fix(match):
+        word = match.group(0)
+        if word in SPELLING or len(word) < 5:
+            return word
+        limit = 2 if len(word) >= 8 else 1
+        # Nearest first; on a tie the longer word ("clases" -> "classes", not "class"; both read the same).
+        close = sorted((d, abs(len(k) - len(word)), -len(k), k) for k in SPELLING if abs(len(k) - len(word)) <= limit and (d := _distance(word, k)) <= limit)
+        if close and (len(close) == 1 or close[0][:3] != close[1][:3]):
+            return close[0][3]
+        return word
+    return re.sub(r'(?<![\w-])[a-z]+(?![\w-])', fix, text)
+
+
 def parse(text, context):
     """context = {'records': [{'id','kind','data'}], 'calendar': {'days','start_hour','end_hour'}}."""
     records, calendar = context['records'], context['calendar']
     raw = text
-    text = normalise(text)
+    text = fix_spelling(normalise(text))
     title = raw.strip()[:100] or 'Typed constraint'
     proposals, clarify, unsupported = [], [], []
 

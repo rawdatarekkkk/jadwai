@@ -876,3 +876,14 @@ def test_quiz_in_class_wording():
     from app.assistant import normalise
     assert record_kind(normalise('اعمل كويز 1 من 10 لـ 15 اكتوبر في السكشن')) is None
     assert record_kind(normalise('ضيف سكشن جديد')) is not None
+
+
+def test_rule_reader_tolerates_small_typos_in_its_keywords():
+    """Found on the live demo (2 Dec 2026): 'unavailabe' sent a simple rule to the slow model."""
+    from app.rule_parser import fix_spelling, normalise
+    fixed = lambda t: fix_spelling(normalise(t))
+    assert fixed('INF3-G5 unavailabe on Sunday from 10:00 to 12:00') == 'inf3-g5 unavailable on sunday from 10:00 to 12:00'
+    assert fixed('cant teach on wedensday') == 'cant teach on wednesday'
+    assert fixed('Dr. Ahmed Nabil perfers Tuesday mornings') == 'dr. ahmed nabil prefers tuesday mornings'
+    assert 'classes' in fixed('INF3-G5 has no clases on Thursday')
+    assert fixed('Salma Farid teaches in Lab 1') == 'salma farid teaches in lab 1'  # names and codes are untouched

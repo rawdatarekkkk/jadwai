@@ -26,7 +26,7 @@ test('with research tools on, the JSON import is available on the Constraints pa
 });
 
 test('out-of-date interpretations are not counted as waiting and are folded away',async()=>{
- const stale={...row('c','Old one',false),input_version:3};
+ const stale={...row('c','Old one',false),stale:true};
  vi.stubGlobal('fetch',vi.fn(async(path:string)=>({ok:true,status:200,json:async()=>path.includes('/configuration')?{enabled:true,provider:'local',model:'jai'}:{proposals:[row('a','Waiting one',false),stale]}})));
  render(<Proposals ws={ws} lang="en" refresh={vi.fn(async()=>{})} embedded/>);
  expect(await screen.findByText(/Waiting one/)).toBeTruthy();

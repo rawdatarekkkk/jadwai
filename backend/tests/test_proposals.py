@@ -1,9 +1,10 @@
+from sqlalchemy import select
 from copy import deepcopy
 from uuid import uuid4
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
-from app.models import Workspace
+from app.models import Record, Workspace
 from test_workflows import login, version
 
 
@@ -58,7 +59,12 @@ def test_import_review_and_manual_approval_are_separate_idempotent_actions(envir
 def test_stale_proposal_cannot_create_drafts_but_can_be_dismissed(environment):
     client, factory = environment; login(client)
     row = submit(client)
+    # Another change in the workspace (a version bump) does not make the interpretation out of date...
     with factory.begin() as db: db.get(Workspace, 1).version += 1
+    assert not client.get('/api/proposals').json()['proposals'][0]['stale']
+    # ...but a change to the data it was read against does.
+    with factory.begin() as db:
+        record = db.scalars(select(Record)).first(); record.data = {**record.data, 'name': record.data.get('name', '') + ' (renamed)'}
     assert client.get('/api/proposals').json()['proposals'][0]['stale']
     url = '/api/proposals/' + row['id'] + '/review'
     result = client.post(url, json=review_body(), headers=version(client))

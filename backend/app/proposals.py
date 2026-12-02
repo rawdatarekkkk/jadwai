@@ -51,11 +51,13 @@ def validate(output, snapshot):
     return result
 
 
-def data(row, db, version):
+def data(row, db, current):
+    """current: fingerprint of today's academic data and calendar. An interpretation is out of date only when the
+    data it was read against changed (records or calendar), not when a rule was added or approved elsewhere."""
     review = db.scalar(select(ExtractionProposalReview).where(ExtractionProposalReview.proposal_id == row.id))
     return {'id': row.id, 'input_version': row.input_version, 'input_sha256': row.input_sha256,
             'created_at': row.created_at, 'record': row.record,
-            'stale': row.input_version != version,
+            'stale': row.record.get('context_sha256') != current,
             'review': {'id': review.id, 'record': review.record} if review else None}
 
 
@@ -63,7 +65,8 @@ def data(row, db, version):
 def listing(user=Depends(administrator), db=Depends(db_session)):
     ws = workspace_lock(db, read=True)
     rows = db.scalars(select(ExtractionProposal).order_by(ExtractionProposal.created_at.desc()).limit(100)).all()
-    return {'version': ws.version, 'proposals': [data(r, db, ws.version) for r in rows]}
+    current = fingerprint(context(db, ws))
+    return {'version': ws.version, 'proposals': [data(r, db, current) for r in rows]}
 
 
 @router.post('', status_code=201)
@@ -88,7 +91,7 @@ def submit(body: ImportedProposal, request: Request, user=Depends(administrator)
     db.add(row); db.flush()
     event(db, ws, user, 'proposal.imported', row.id)
     db.commit()
-    return data(row, db, ws.version)
+    return data(row, db, fingerprint(context(db, ws)))
 
 
 @router.post('/{ident}/review', status_code=201)
@@ -112,7 +115,7 @@ def review(ident: UUID, body: ReviewProposal, request: Request, user=Depends(adm
     rule_ids = []
     if body.action == 'create_drafts':
         snapshot = context(db, ws)
-        if row.input_version != ws.version or row.record['context_sha256'] != fingerprint(snapshot):
+        if row.record['context_sha256'] != fingerprint(snapshot):  # the names, rooms and calendar it refers to changed
             fail(409, 'stale_proposal')
         output = body.corrected_output if body.corrected_output is not None else row.record['output']
         if not validate(output, snapshot).eligible_for_review:
@@ -164,4 +167,4 @@ def interpret(body: TypedConstraint, request: Request, user=Depends(administrato
     db.add(row); db.flush()
     event(db, ws, user, 'proposal.interpreted', row.id)
     db.commit()
-    return data(row, db, ws.version)
+    return data(row, db, fingerprint(context(db, ws)))

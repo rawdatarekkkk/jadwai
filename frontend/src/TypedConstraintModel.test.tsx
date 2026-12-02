@@ -23,9 +23,17 @@ async function interpret(text:string){
  await screen.findByText(/Preferred teaching time window/);
  return refresh;
 }
-test('Interpret asks the local model when the built-in parser cannot resolve the text, without creating rules',async()=>{
+test('when the built-in parser cannot read the text, the local model is offered and runs only when asked, without creating rules',async()=>{
  const calls=stub('clarify');
- const refresh=await interpret('Prefer later lectures');
+ const refresh=vi.fn(async()=>{});
+ render(<TypedConstraint ws={ws} lang="en" t={k=>words.en[k]} refresh={refresh}/>);
+ fireEvent.change(screen.getByRole('textbox'),{target:{value:'Prefer later lectures'}});
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Interpret'}) as HTMLButtonElement).disabled).toBe(false));
+ fireEvent.click(screen.getByRole('button',{name:'Interpret'}));
+ const ask=await screen.findByRole('button',{name:'Ask the AI model (takes a few minutes)'});
+ expect(calls.some(c=>c.path==='/api/model-calls')).toBe(false);
+ fireEvent.click(ask);
+ await screen.findByText(/Preferred teaching time window/);
  expect(calls.some(c=>c.path==='/api/proposals/interpret')).toBe(true);
  expect(calls.some(c=>c.path==='/api/model-calls'&&!!c.body)).toBe(true);
  expect(calls.some(c=>c.path.includes('/review')||c.path.includes('/approve')||c.path==='/api/rules')).toBe(false);

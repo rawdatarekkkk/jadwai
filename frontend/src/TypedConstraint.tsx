@@ -51,6 +51,7 @@ export function TypedConstraint({ ws, lang, t, refresh }: { ws: Workspace; lang:
     try { await action(); } catch (e) { const code = e instanceof ApiError ? e.code : "invalid_input"; setMessage(errors[code]?.[ar ? 1 : 0] || code); } finally { setBusy(false); }
   }
   // Tell the interpretations list on this page that a new one was saved or one was reviewed.
+  const [offerModel, setOfferModel] = useState(false);
   const announce = () => window.dispatchEvent(new Event("jadwai:proposals-changed"));
   const interpretBuiltin = () => run(async () => setSaved(await api<Saved>("/proposals/interpret", "POST", { text, request_key: requestKey("parser:" + text) }, ws.version))).then(announce);
   // The built-in parser answers instantly; the slower local model is only asked when the parser cannot
@@ -61,15 +62,21 @@ export function TypedConstraint({ ws, lang, t, refresh }: { ws: Workspace; lang:
     // (which Ahmed? which day? which time?) is shown at once: the model cannot answer those either.
     const out = quick.record.output;
     const unread = (out.unsupported || []).includes("unrecognised_request") || (out.clarifications || []).includes("rule_type_and_strength_required");
-    if (out.decision === "ready" || !unread) { setSaved(quick); return; }
+    setSaved(quick);
+    // The model is never started automatically: it can take minutes on this server. Offer it instead.
+    setOfferModel(gpt === true && out.decision !== "ready" && unread);
+  })).then(announce);
+  const askModel = () => run(async () => {
+    setOfferModel(false);
     setModelSince(Date.now());
     try {
       const job = await api<{ status: string; proposal_id: string | null }>("/model-calls", "POST", { text, request_key: requestKey("gpt:" + text) }, ws.version);
-      if (!job.proposal_id) { setSaved(quick); setMessage(ar ? `لم يكتمل تفسير النموذج (${job.status}). هذه نتيجة المحلل الأساسي.` : `The model's interpretation did not complete (${job.status}). Showing the built-in parser's result.`); return; }
+      if (!job.proposal_id) { setMessage(ar ? `لم يكتمل تفسير النموذج (${job.status}). هذه نتيجة المحلل الأساسي.` : `The model's interpretation did not complete (${job.status}). Showing the built-in parser's result.`); return; }
       const all = await api<{ proposals: Saved[] }>("/proposals");
-      setSaved(all.proposals.find(p => p.id === job.proposal_id) || quick);
+      const found = all.proposals.find(p => p.id === job.proposal_id);
+      if (found) setSaved(found);
     } finally { setModelSince(null); }
-  })).then(announce);
+  }).then(announce);
   const create = () => run(async () => {
     if (!saved) return;
     await api(`/proposals/${saved.id}/review`, "POST", { action: "create_drafts", rationale: "Confirmed typed constraint", request_key: requestKey("review:" + saved.id) }, ws.version);
@@ -81,15 +88,17 @@ export function TypedConstraint({ ws, lang, t, refresh }: { ws: Workspace; lang:
     <h3>{t("typeConstraint")}</h3>
     <p className="modal-description">{t("typeConstraintHelp")}</p>
     <form onSubmit={(e) => { e.preventDefault(); void interpret(); }}>
-      <textarea dir="auto" rows={2} maxLength={2000} value={text} onChange={(e) => { setText(e.target.value); setSaved(null); }} />
+      <textarea dir="auto" rows={2} maxLength={2000} value={text} onChange={(e) => { setText(e.target.value); setSaved(null); setOfferModel(false); }} />
       <div className="form-actions">
 
         <button className="btn primary" disabled={busy || gpt === null || !text.trim()}>{t(busy ? "working" : "interpret")}</button>
       </div>
     </form>
-    <p className="room-type-help">{gpt ? (ar ? "يفسّر النموذج المحلي النص ويحدد القيد الإلزامي أو التفضيل. قد يستغرق دقيقة أو أكثر. التفسير مقترح فقط؛ لا تُضاف أو تُعتمد قيود حتى تراجعها." : "The local AI interprets your wording as a hard requirement or soft preference. This may take a minute or more. Interpretation only creates a proposal; review is required before adding or approving any constraint.") : (ar ? "النموذج المحلي غير متاح. سيستخدم التفسير المحلل الأساسي محدود العبارات." : "Local AI is unavailable. Interpret will use the limited built-in phrase parser.")}</p>
+    <p className="room-type-help">{gpt ? (ar ? "تُقرأ صياغتك فورًا. إن لم تُفهم يمكنك سؤال النموذج المحلي، ويستغرق ذلك بضع دقائق. التفسير مقترح فقط؛ لا تُضاف أو تُعتمد قيود حتى تراجعها." : "Your wording is read instantly. If it cannot be read, you can ask the local AI model, which takes a few minutes. Interpretation only creates a proposal; review is required before adding or approving any constraint.") : (ar ? "النموذج المحلي غير متاح. سيستخدم التفسير المحلل الأساسي محدود العبارات." : "Local AI is unavailable. Interpret will use the limited built-in phrase parser.")}</p>
     {modelSince !== null && <p role="status" className="room-type-help">{ar ? `يفسّر النموذج المحلي النص… ${waited}` : `The local AI is interpreting your wording… ${waited}`}</p>}
     {message && <p role="status">{message}</p>}
+    {offerModel && modelSince === null && <div className="model-offer"><p>{ar ? "لم تُفهم هذه الصياغة. أعد صياغتها، أو استخدم النموذج، أو اسأل النموذج المحلي." : "This wording could not be read. Rephrase it, use the form, or ask the local AI model."}</p>
+      <button type="button" className="btn white" disabled={busy} onClick={() => void askModel()}>{ar ? "اسأل نموذج الذكاء الاصطناعي (يستغرق بضع دقائق)" : "Ask the AI model (takes a few minutes)"}</button></div>}
     {output && <div className="meaning-preview" aria-live="polite">
       <span className="eyebrow">{output.decision === "ready" ? t("interpretation") : output.proposals.length ? t("needsClarification") : t("notUnderstood")}</span>
       {output.proposals.map((p, i) => { const m = describeRule(p.data, ws.records, t); return <p key={i}>{m.subject} · {m.type}<br /><bdi>{m.detail}</bdi> · {t(p.data.strength)}</p>; })}

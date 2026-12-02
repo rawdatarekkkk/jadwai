@@ -26,15 +26,7 @@ Constraint programming describes a problem as \emph{variables}, each with a fini
 
 Scheduling is a natural fit. A session can be an \emph{interval variable} with a start and a length, and a single \emph{no-overlap} constraint states that the intervals assigned to one room, instructor or group never overlap~\cite{rossi2006handbook}. This is much smaller than a model with one yes/no variable for every combination of session, time, room and instructor.
 
-JadwAI uses CP-SAT, the constraint solver in Google OR-Tools~\cite{google_cpsat}. CP-SAT combines constraint propagation with techniques from Boolean satisfiability solving and can run several search strategies in parallel. Its result for a run is one of the following:
-\begin{itemize}
-\item \emph{optimal}: a solution was found and proven to have the best objective value;
-\item \emph{feasible}: a solution was found, but not proven best within the time limit;
-\item \emph{infeasible}: it was proven that no solution exists;
-\item \emph{unknown}: the time limit was reached before either a solution or a proof was found;
-\item \emph{model invalid}: the model itself is malformed.
-\end{itemize}
-The difference between \emph{infeasible} and \emph{unknown} matters in practice. A search that stops at its time limit has not shown that a timetable is impossible, so it must not be reported as such. Parallel search is also not fully deterministic, so the same inputs can produce different valid timetables.
+JadwAI uses CP-SAT, the constraint solver in Google OR-Tools~\cite{google_cpsat}. CP-SAT combines constraint propagation with techniques from Boolean satisfiability solving and can run several search strategies in parallel. Every run ends in one of five outcomes. A solution may be \emph{optimal}, found and proven to have the best objective value, or only \emph{feasible}, found but not proven best within the time limit. The solver may instead prove that no solution exists, which it reports as \emph{infeasible}, or reach its time limit before finding either a solution or a proof, which it reports as \emph{unknown}. The last outcome, \emph{model invalid}, means that the model itself is malformed. The difference between \emph{infeasible} and \emph{unknown} matters in practice. A search that stops at its time limit has not shown that a timetable is impossible, so it must not be reported as such. Parallel search is also not fully deterministic, so the same inputs can produce different valid timetables.
 
 \section{Large language models and structured output}\label{bg-llm}
 
@@ -60,10 +52,4 @@ Arabic is also written from right to left, while names, codes and numbers inside
 
 \section{Motivation for AI-assisted interpretation}\label{motivation-for-ai-assisted-extraction}
 
-Taken together, these concepts suggest a workflow. An administrator writes a requirement in their own language. An LLM, constrained to a schema, proposes formal rules. The administrator reviews and approves them, and a constraint solver builds the timetable, which an independent check validates. The design has to address several risks rather than assume them away:
-\begin{itemize}
-\item output that matches the schema is not necessarily a correct interpretation;
-\item models may invent entities or choose thresholds silently;
-\item a correct interpretation does not make a timetable valid.
-\end{itemize}
-Work on LLMs in scheduling shows that wording affects how faithfully models keep constraints when they are asked to \emph{produce} schedules from text~\cite{sharma2026schedbench}. Converting user preferences into optimisation constraints has so far been tried only on a small scale in other domains~\cite{sanguinetti2025preferences}. Both are preprints and concern different tasks, so they motivate careful measurement rather than a conclusion about university timetabling.
+Taken together, these concepts suggest a workflow. An administrator writes a requirement in their own language. An LLM, constrained to a schema, proposes formal rules. The administrator reviews and approves them, and a constraint solver builds the timetable, which an independent check validates. Such a design has to face three risks rather than assume them away. Output that matches the schema is not necessarily a correct interpretation; a model may invent people or rooms, or silently choose a threshold that nobody stated; and even a correct interpretation does not by itself make a timetable valid. Work on LLMs in scheduling shows that wording affects how faithfully models keep constraints when they are asked to \emph{produce} schedules from text~\cite{sharma2026schedbench}. Converting user preferences into optimisation constraints has so far been tried only on a small scale in other domains~\cite{sanguinetti2025preferences}. Both are preprints and concern different tasks, so they motivate careful measurement rather than a conclusion about university timetabling.

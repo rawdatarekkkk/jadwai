@@ -63,52 +63,23 @@ Language model & Ollama, Qwen2.5-7B-Instruct & Interprets typed rules and answer
 
 The design follows one principle: every component that can make a mistake is checked by a component that does not share its logic. Figure~\ref{fig:architecture} shows this flow. The language model or the rule parser only \emph{proposes} rules, and an administrator approves them. The solver only \emph{proposes} timetables, and the validator checks them. The browser carries out actions that JAI prepares only after the administrator confirms them, through the same endpoints the pages use, so every permission and validation check still applies.
 
-\paragraph{Accounts and security.} There are administrator, viewer, instructor and student accounts.
-\begin{itemize}
-\item \textbf{Passwords and sessions.} Passwords are hashed with scrypt, and sessions expire. Sign-in attempts are rate-limited.
-\item \textbf{Permissions.} Every request is checked on the server for the user's current permissions, and changing a user's permissions ends their sessions.
-\item \textbf{Concurrent changes.} Changes carry a version number, so an outdated save is refused instead of overwriting a newer one.
-\item \textbf{Repeated requests.} An operation repeated with the same request key is not applied twice.
-\item \textbf{Audit.} Approvals, data changes, generation jobs and publications are recorded as audit events in the same database transaction as the change.
-\end{itemize}
+\paragraph{Accounts and security.} There are administrator, viewer, instructor and student accounts. Passwords are hashed with scrypt, sessions expire and sign-in attempts are rate-limited. Every request is checked on the server against the user's current permissions, and changing a user's permissions ends their sessions. Because several administrators may work at once, every change carries a version number, so an outdated save is refused instead of overwriting a newer one, and an operation repeated with the same request key is not applied twice. Approvals, data changes, generation jobs and publications are recorded as audit events in the same database transaction as the change itself.
 
 \section{Academic data}
 
 The administrator enters the data in a fixed order: semester settings, rooms, instructors, student groups, then courses with their lectures, tutorials and laboratories. CSV import loads the same data with a preview and a list of errors, and it commits either everything or nothing.
 
-\begin{itemize}
-\item \textbf{Calendar.} Teaching days, the first and last hour, and named teaching periods. The demonstration calendar has six days and five 90-minute periods (08:30--10:00, 10:15--11:45, 12:00--13:30, 13:45--15:15, 15:45--17:15). A session may start at a period only if the consecutive periods from there cover exactly its length, so the breaks between periods are never used for teaching.
-\item \textbf{Rooms} have a capacity, a type and features, for example a laboratory with GPUs. Rooms with the same capacity, type and features are treated as interchangeable, which reduces the solver's work.
-\item \textbf{Instructors} are either doctors, who teach lectures, or teaching assistants (TAs), who teach tutorials and laboratories. Each course lists its eligible instructors separately for each kind of activity. Every TA must be given at least one session.
-\item \textbf{Student groups} are organised as year, programme and group. Groups are the unit for student clashes: two sessions of one group never overlap.
-\item \textbf{Advising students} are students whose courses differ from their group's, for example because of a retake. Each keeps the group's sessions except dropped courses and joins another group's session for each added course. Their personal sessions must not overlap, which the solver treats as a hard rule.
-\end{itemize}
+The calendar defines the teaching days, the first and last hour, and named teaching periods. The demonstration calendar has six days and five 90-minute periods (08:30--10:00, 10:15--11:45, 12:00--13:30, 13:45--15:15 and 15:45--17:15), and a session may start at a period only if the consecutive periods from there cover exactly its length, so the breaks between periods are never used for teaching. Rooms have a capacity, a type and features, such as a laboratory with GPUs; rooms with the same capacity, type and features are treated as interchangeable, which reduces the solver's work.
+
+Instructors are either doctors, who teach lectures, or teaching assistants (TAs), who teach tutorials and laboratories. Each course lists its eligible instructors separately for each kind of activity, and every TA must be given at least one session. Students are organised by year, programme and group, and the group is the unit for student clashes: two sessions of one group never overlap. Some students do not follow their group exactly, for example because of a retake. These advising students keep their group's sessions except for dropped courses and join another group's session for each added course, and the solver treats overlaps between their personal sessions as a hard rule.
 
 \section{Rules, interpretation and approval}
 
-\paragraph{Rule types.} The supported rules are:
-\begin{itemize}
-\item instructor, room and group unavailability;
-\item instructor preferred times;
-\item permitted times for an activity or a group;
-\item permitted or preferred times for all lectures, tutorials or laboratories;
-\item a required room for an activity;
-\item activities that must not share a day;
-\item lectures before tutorials;
-\item daily-hour and teaching-day limits for instructors and groups;
-\item weekly teaching-hour limits for instructors;
-\item locks that keep an instructor, time or room from an earlier timetable.
-\end{itemize}
-Each rule is mandatory or preferred. A mandatory rule holds in every valid timetable. A preferred rule adds a penalty to the convenience score when it is broken. Several permitted windows for one target are alternatives, while restrictions on different targets must all hold.
+\paragraph{Rule types.} The rules cover both availability and the shape of the week. Instructors, rooms and groups can be made unavailable at given times, instructors can prefer times, and an activity or a group can be permitted only within given windows; permitted or preferred times can also be set for all lectures, tutorials or laboratories at once. Other rules require a particular room for an activity, keep two activities off the same day, or place lectures before tutorials. Limits cap the daily hours and teaching days of instructors and groups and the weekly teaching hours of instructors, and locks keep an instructor, time or room from an earlier timetable. Each rule is mandatory or preferred. A mandatory rule holds in every valid timetable. A preferred rule adds a penalty to the convenience score when it is broken. Several permitted windows for one target are alternatives, while restrictions on different targets must all hold.
 
 \paragraph{Daily policies.} Global policies limit students' and instructors' teaching hours per day and the number of consecutive periods, and can spread an activity's weekly sessions over different days. Teaching load is measured in elapsed teaching hours: a 90-minute session counts as 1.5 hours, once per instructor, however many groups attend.
 
-\paragraph{Three ways to enter a rule.}
-\begin{itemize}
-\item \textbf{Forms.} Every rule type has a form.
-\item \textbf{Built-in parser.} A typed statement is first read by a deterministic parser with patterns for English, formal Arabic and Egyptian Arabic. Arabic and English names are compared by their consonant sounds, so ``نور حسن'' matches the record ``Nour Hassan''. The parser never guesses: an unknown or ambiguous name, a missing day or an unrecognised request becomes a clarification code or an \emph{unsupported} code.
-\item \textbf{Language model.} If the parser cannot interpret a statement and the language model is enabled, the statement goes to the model. The model receives the text, the calendar and only the records the text mentions. Ollama constrains its reply to the same JSON contract as the parser. The schema lists the proposals before the decision, so the model writes what it found before it decides whether the statement is ready (Section~\ref{baselines}). For statements about times for all classes, the model fills in a small semantic frame, and code does the calendar arithmetic.
-\end{itemize}
+\paragraph{Three ways to enter a rule.} Every rule type has a form, but the administrator can also simply type the rule. A typed statement is first read by a deterministic parser with patterns for English, formal Arabic and Egyptian Arabic. Arabic and English names are compared by their consonant sounds, so ``نور حسن'' matches the record ``Nour Hassan'', and typographic apostrophes are read like plain ones. The parser never guesses: an unknown or ambiguous name, a missing day or an unrecognised request becomes a clarification or \emph{unsupported} code, and the question is shown at once, with the matching names when a name is ambiguous. Only when the parser cannot read the statement at all, and the language model is enabled, does the statement go to the model, because the model cannot answer a question about which person or which day either. The model receives the text, the calendar and only the records the text mentions, and Ollama constrains its reply to the same JSON contract as the parser. The schema lists the proposals before the decision, so the model writes what it found before it decides whether the statement is ready (Section~\ref{baselines}). For statements about times for all classes, the model fills in a small semantic frame, and code does the calendar arithmetic.
 
 \begin{figure}[t]
 \centering
@@ -152,27 +123,9 @@ Each rule is mandatory or preferred. A mandatory rule holds in every valid timet
 
 \paragraph{Saved inputs.} Figure~\ref{fig:generation} gives an overview of generation. It starts by saving an unchangeable copy of every input: calendar, records, approved rules and locks, objective profile and solver settings. The copy is stored with a fingerprint. The worker solves from this copy, so a timetable can always be traced to exactly the inputs it was built from.
 
-\paragraph{Solver model.} Each session has separate decisions for its time, its room and, per activity, its instructor. This avoids a variable for every combination of time, room and instructor. An activity keeps one instructor for all its weekly sessions. No-overlap constraints keep the sessions of each room, instructor, group and advising student apart. Times are minutes from the start of the teaching week. The hard rules cover:
-\begin{itemize}
-\item complete assignment of every session;
-\item fitting the teaching periods;
-\item room capacity, type and features;
-\item eligible instructors, with doctors for lectures and TAs for tutorials and laboratories;
-\item every approved rule and lock;
-\item weekly limits and the daily policies.
-\end{itemize}
+\paragraph{Solver model.} Each session has separate decisions for its time, its room and, per activity, its instructor. This avoids a variable for every combination of time, room and instructor. An activity keeps one instructor for all its weekly sessions. No-overlap constraints keep the sessions of each room, instructor, group and advising student apart. Times are minutes from the start of the teaching week. The hard rules require that every session is assigned and fits the teaching periods, that its room has the capacity, type and features it needs, and that its instructor is eligible, with doctors for lectures and TAs for tutorials and laboratories. Every approved rule and lock holds, as do the weekly limits and the daily policies.
 
-\paragraph{Objective.} The default objective, \texttt{convenience-v1}, minimises a weighted sum of penalties. In decreasing weight these are:
-\begin{itemize}
-\item sessions outside an instructor's preferred times;
-\item repeated sessions of one activity on the same day;
-\item empty periods between a group's first and last session of a day, and the same for instructors;
-\item the number of days on which students and instructors must come to campus;
-\item each group's busiest day, and the busiest day on campus as a whole, which spreads teaching over the week;
-\item sessions in the first or last period;
-\item long teaching days;
-\item uneven instructor workload.
-\end{itemize}
+\paragraph{Objective.} The default objective, \texttt{convenience-v1}, minimises a weighted sum of penalties that describe a convenient week. The heaviest penalty is for sessions outside an instructor's preferred times, followed by repeated sessions of one activity on the same day and by empty periods between a group's or an instructor's first and last session of a day. Lighter penalties reduce the number of days on which students and instructors must come to campus, keep each group's busiest day and the busiest day on campus as a whole low, which spreads teaching over the week, and discourage sessions in the first or last period, long teaching days and an uneven workload among instructors.
 Workload is penalised in rising steps, so that moving a session from a busy instructor to a quiet one is always worthwhile and teaching beyond the 12-hour standard load is a last resort. After solving, the worker recomputes every penalty from the timetable itself and checks the total against the solver's value.
 
 \paragraph{Search settings and outcomes.} Default settings are 30~seconds and four search workers, or 240~seconds and eight workers for more than 150 weekly sessions. The solver first finds a valid timetable and then improves its score until the time limit. Its outcome is recorded as \emph{optimal}, \emph{feasible}, \emph{infeasible}, \emph{unknown} or \emph{model invalid}. A time limit reached without a timetable is reported as unknown, never as proof that no timetable exists. Jobs can be cancelled, and an interrupted job is recorded as failed with a reason.
@@ -224,13 +177,7 @@ Students and instructors see only the published timetable, and only their own se
 
 \section{Examination timetables}\label{impl-exams}
 
-Figure~\ref{fig:exam-pipeline} shows how an examination timetable is built. Each course has an exam plan: a number of quizzes, a midterm, an optional second-chance midterm and a final. Each exam type has its own length and start times. The number of students per exam is the sum of its groups' sizes, and each advising student is a cohort of their own. The examination model:
-\begin{itemize}
-\item assigns each exam to dates and halls whose seats cover its students, splitting a large exam over several halls when needed;
-\item gives every hall in use a TA invigilator;
-\item prevents any cohort, hall or invigilator from having overlapping exams;
-\item schedules each second-chance midterm to end before its course's final, since it replaces a missed midterm.
-\end{itemize}
+Figure~\ref{fig:exam-pipeline} shows how an examination timetable is built. Each course has an exam plan: a number of quizzes, a midterm, an optional second-chance midterm and a final. Each exam type has its own length and start times. The number of students per exam is the sum of its groups' sizes, and each advising student is a cohort of their own. The examination model assigns each exam to dates and to halls whose seats cover its students, splitting a large exam over several halls when needed, and gives every hall in use a TA invigilator. No cohort, hall or invigilator may have overlapping exams, and each second-chance midterm must end before its course's final, since it replaces a missed midterm.
 The exam period excludes Fridays by default and any dates the administrator lists, such as public holidays. Seminars, capstones, theses, internships and projects start unticked for quizzes, because they usually have none.
 It then minimises, in order of weight: extra exams for advising students, two exams on one day, exams on consecutive days, the busiest exam slot, and the number of halls in use. A lower bound on unavoidable consecutive-day exams is computed first. When the dates cannot avoid them, the administrator is told how many are unavoidable and what would reduce them, such as more exam dates or two exams per day.
 
@@ -270,12 +217,7 @@ It then minimises, in order of weight: extra exams for advising students, two ex
 
 JAI is a chat panel in JadwAI that answers questions and prepares tasks.
 
-\paragraph{How a message is handled.} Figure~\ref{fig:jai-flow} summarises the steps.
-\begin{enumerate}
-\item \textbf{Built-in patterns.} Patterns in English, formal Arabic and Egyptian Arabic recognise common questions and commands immediately. Examples are whether a room or instructor is free, a group's timetable, when a course meets, free rooms, how many rooms, instructors or groups there are, lists of laboratories, whether a timetable is published, generating a timetable for a programme or year, exam timetables, PDFs, publishing and the state of the latest run. A rule typed in the chat is read by the built-in parser first, as on the Constraints page. A request to publish the examination timetable is always answered by a pattern, because the fine-tuned model did not learn it (Section~\ref{evidence-jai-results}).
-\item \textbf{Chat memory.} Each chat remembers the last room, instructor, group, course, days, time and timetable it discussed. A follow-up such as ``and on Monday?'' can be completed from this memory.
-\item \textbf{The local model.} Messages that the patterns do not cover go to the local model. It may explain the facts supplied to it, discuss trade-offs and prepare at most one action. Every action is validated against the same contract as the corresponding page and is carried out only after the administrator confirms it.
-\end{enumerate}
+\paragraph{How a message is handled.} Figure~\ref{fig:jai-flow} summarises the steps. Most messages never reach the model. Built-in patterns in English, formal Arabic and Egyptian Arabic recognise common questions and commands immediately: whether a room or instructor is free, a group's timetable, when a course meets, which rooms or laboratories are free, how many rooms, instructors or groups there are, whether a timetable is published, generating a teaching timetable for a programme or year, quizzes, midterms and finals, PDFs, publishing and the state of the latest run. A rule typed in the chat is read by the built-in parser first, as on the Constraints page, and a request to publish the examination timetable is always answered by a pattern, because the fine-tuned model did not learn it (Section~\ref{evidence-jai-results}). Each chat also remembers the last room, instructor, group, course, days, time and timetable it discussed, so that a real follow-up such as ``and on Monday?'' can be completed, while a new full question starts afresh. Only messages that the patterns do not cover go to the local model, which may explain the facts supplied to it, discuss trade-offs and prepare at most one action. Every action is validated against the same contract as the corresponding page and is carried out only after the administrator confirms it.
 The model runs on the same server through Ollama, so no message or record leaves the machine. On the laptop used in this project, one model answer takes between one and six minutes. The measurements therefore concern behaviour, not interactive speed.
 
 \begin{figure}[t]
@@ -305,13 +247,7 @@ The model runs on the same server through Ollama, so no message or record leaves
 
 \paragraph{Verified guide.} A first evaluation showed that the model invented details about JadwAI, for example a ``third-party provider'' and instructors who ``can edit'' a published timetable. A guide of 25 short statements was therefore written, each checked against the application code. For each message, the (at most three) statements whose keywords match are included in the prompt. The instructions require the model to use only those statements for questions about JadwAI and otherwise to say that it is not sure.
 
-\paragraph{Reply safeguards.} Before a reply is shown, the application:
-\begin{itemize}
-\item removes repeated sentences;
-\item keeps the complete sentences of a reply that was cut off mid-loop;
-\item rewrites a reply once into Egyptian Arabic when an Arabic message received an English reply;
-\item cuts a reply at the first Chinese, Japanese or Korean character, a failure observed in the base model.
-\end{itemize}
+\paragraph{Reply safeguards.} Before a model reply is shown, the application removes repeated sentences and, if the reply was cut off in a loop, keeps only its complete sentences. When an Arabic message received an English reply, the reply is rewritten once into Egyptian Arabic, and a reply is cut at the first Chinese, Japanese or Korean character, a failure observed in the base model.
 
 \begin{figure}[t]
 \centering
@@ -351,18 +287,7 @@ The interpretation corpus, its annotation guide and the offline scorer are part 
 
 The backend, the web interface and the evaluation tools each have an automated test suite, run before every reported measurement. Every fault found during the evaluation received a regression test. The current test counts are given in Chapter~\ref{evidence}.
 
-\section{What is not implemented}
 
-\begin{itemize}
-\item Several terms at once, and a separate parent-course hierarchy.
-\item Instructor aliases, and dated exceptions to availability.
-\item Editable objective weights in the interface.
-\item Scenarios created from a stated variation.
-\item Minimal-change regeneration.
-\item Calendar feeds and change notifications.
-\item Instructors submitting their own availability.
-\item The instrumentation for a participant study.
-\item A complete audit export of model calls.
-\item Formal accessibility and cross-browser checks.
-\end{itemize}
+Several features that a production system would need are outside the prototype. It handles one term at a time, without a separate parent-course hierarchy, and it has neither instructor aliases nor dated exceptions to availability. Objective weights cannot be edited in the interface, scenarios cannot be created from a stated variation, and there is no minimal-change regeneration. Calendar feeds, change notifications and a way for instructors to submit their own availability are missing, as are the instrumentation for a participant study, a complete audit export of model calls, and formal accessibility and cross-browser checks.
+
 \paragraph{Public demonstration.} A demonstration copy of JadwAI runs on a free cloud virtual machine (Oracle Cloud Always Free: four ARM processor cores, 24~GB of memory, no GPU) with the synthetic demonstration data. The database, the API, the worker and an HTTPS proxy run in containers. The API and the worker connect with restricted database roles, and only the one-off migration job uses the owner role. The fine-tuned model was rebuilt on the server from the training adapter, by the same merge as on the laptop, and runs on the processor. Forms, the built-in parser and the built-in chat answers respond immediately; a model reply takes several minutes. Production operation, with backups, monitoring and institutional accounts, remained outside the project. The requirement-by-requirement status is in Appendix~\ref{app:requirements}.

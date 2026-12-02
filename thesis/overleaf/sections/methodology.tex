@@ -6,13 +6,7 @@ This chapter describes how JadwAI was built and evaluated. The project followed 
 
 \section{Research design}\label{meth-design}
 
-The study has three parts, kept separate so that one kind of evidence is not read as another.
-
-\begin{enumerate}
-\item \textbf{Offline interpretation experiment} (RQ1, RQ2). Two interpretation methods, a rule-based parser and a locally hosted language model, are run on the same fixed set of statements in four language categories. Their outputs are scored against draft expected answers by the same scorer.
-\item \textbf{Assistant and fine-tuning evaluation} (RQ4). The base local model and four fine-tuned versions of it answer the same held-out assistant cases. They are compared with automatic checks, latency measurements and a blind side-by-side rating.
-\item \textbf{Engineering verification} (supporting question). The solver, the independent validator, the repair diagnosis and the approval and publication gates are tested with deterministic test oracles and measured on synthetic and adjusted university-scale data.
-\end{enumerate}
+The study has three parts, kept separate so that one kind of evidence is not read as another. The first is an offline interpretation experiment for RQ1 and RQ2: a rule-based parser and a locally hosted language model are run on the same fixed set of statements in four language categories, and their outputs are scored against draft expected answers by the same scorer. The second evaluates the chat assistant for RQ4. Here the base local model and four fine-tuned versions of it answer the same held-out cases and are compared through automatic checks, latency and a blind side-by-side rating. The third part verifies the engineering that the other two rely on: the solver, the independent validator, the repair diagnosis and the approval and publication gates are tested with deterministic oracles and measured on synthetic, adjusted university-scale and real data.
 
 A valid timetable is not evidence of a correct interpretation, and a correct interpretation does not guarantee a good timetable. For this reason interpretation, scheduling and validation are measured separately.
 
@@ -65,66 +59,25 @@ Figure~\ref{fig:research-design} shows the same mapping as a diagram.
 
 \section{The system under study}\label{meth-system}
 
-The primary user is the timetable administrator. Instructors and students only view their own published timetable. The administrator enters academic data (instructors, rooms, student groups, courses and their lectures, tutorials and laboratories), then enters rules either through forms or in plain English, formal Arabic or Egyptian Arabic. The workflow that the evaluation relies on is:
-
-\begin{enumerate}
-\item A typed statement is converted into a \emph{proposal}: zero or more structured rules, plus any questions that must be answered and any parts that cannot be represented.
-\item The administrator reviews, corrects or rejects the proposal. Only approved rules are stored and used. A proposal from either the parser or a language model is never applied automatically.
-\item The solver (Google OR-Tools CP-SAT~\cite{google_cpsat}) generates a timetable from the approved inputs.
-\item An independent validator, written separately from the solver model, recomputes every supported rule on the saved timetable. A timetable is published only if it passes validation against the current approved inputs.
-\end{enumerate}
+The primary user is the timetable administrator. Instructors and students only view their own published timetable. The administrator enters academic data (instructors, rooms, student groups, courses and their lectures, tutorials and laboratories), then enters rules either through forms or in plain English, formal Arabic or Egyptian Arabic. The evaluation relies on the workflow that follows. A typed statement is first converted into a \emph{proposal}: zero or more structured rules, together with any questions that must be answered and any parts that cannot be represented. The administrator then reviews the proposal and may correct or reject it; only approved rules are stored and used, and a proposal from either the parser or a language model is never applied automatically. From the approved inputs, the solver (Google OR-Tools CP-SAT~\cite{google_cpsat}) generates a timetable. Finally, an independent validator, written separately from the solver model, recomputes every supported rule on the saved timetable, and a timetable is published only if it passes validation against the current approved inputs.
 
 This separation is what makes it possible to use an imperfect interpretation method safely. An interpretation error can lead to a wrong rule being proposed. It cannot lead to an unreviewed rule being used or to a timetable that breaks an approved hard rule being published. Implementation details are given in Chapter~\ref{chap:implementation}.
 
 \section{Supported rules and the interpretation contract}\label{formal-representation-of-supported-constraints}
 
-\paragraph{Supported rules.} The interpretation methods may propose only the following:
-\begin{itemize}
-\item instructor unavailable or preferred times;
-\item room unavailable times;
-\item group unavailable times;
-\item permitted times for an activity or a group;
-\item a weekly teaching-hour limit for an instructor;
-\item a change to the global daily hour limits for students or instructors;
-\item a lock on an existing assignment.
-\end{itemize}
-Each rule is either mandatory or preferred. Times are stored in whole or half hours. Structural requirements, such as complete assignment, no room, instructor or group overlaps, eligible instructors and suitable rooms, always apply, whichever way the rules were entered.
+\paragraph{Supported rules.} The interpretation methods may propose only a closed set of rules. Most concern time: when an instructor is unavailable or prefers to teach, when a room or a student group is unavailable, and when an activity or a group is permitted to take place. Two concern amounts, namely a weekly teaching-hour limit for an instructor and a change to the global daily hour limits for students or instructors. The last kind locks an existing assignment so that regeneration keeps it. Each rule is either mandatory or preferred. Times are stored in whole or half hours. Structural requirements, such as complete assignment, no room, instructor or group overlaps, eligible instructors and suitable rooms, always apply, whichever way the rules were entered.
 
-\paragraph{Output contract.} Every interpretation is a JSON object with four parts: a \emph{decision}, a list of \emph{proposals}, a list of \emph{clarification codes} and a list of \emph{unsupported codes}. The decision is one of five values:
-\begin{itemize}
-\item \texttt{ready}: every part of the statement is represented by supported proposals;
-\item \texttt{clarify}: a day, time, person, threshold or meaning is missing or ambiguous, and a question must be asked instead of guessing;
-\item \texttt{unsupported}: no supported rule can represent the request faithfully;
-\item \texttt{conflict}: the request is understood, but its hard conditions cannot all hold;
-\item \texttt{mixed}: some parts are supported and others are unresolved or unsupported.
-\end{itemize}
-Clarification and unsupported codes are short fixed labels, for example \texttt{day\_required}, \texttt{undefined\_early} or \texttt{ambiguous\_instructor}. They identify the question, not its exact wording.
+\paragraph{Output contract.} Every interpretation is a JSON object with four parts: a \emph{decision}, a list of \emph{proposals}, a list of \emph{clarification codes} and a list of \emph{unsupported codes}. The decision summarises the outcome. It is \texttt{ready} when every part of the statement is represented by supported proposals, and \texttt{clarify} when a day, time, person, threshold or meaning is missing or ambiguous, so that a question must be asked instead of guessing. A request that no supported rule can represent faithfully is \texttt{unsupported}; one that is understood but whose hard conditions cannot all hold is a \texttt{conflict}; and a statement in which some parts are supported and others are not is \texttt{mixed}. Clarification and unsupported codes are short fixed labels, for example \texttt{day\_required}, \texttt{undefined\_early} or \texttt{ambiguous\_instructor}. They identify the question, not its exact wording.
 
 \paragraph{Correctness rule.} A proposal is correct when its rule type, target entity, mandatory or preferred strength, day and times (or numeric value) are all equal to the expected proposal. Rule titles are free text and are not scored, and the order of proposals is ignored. A duplicate proposal counts as an extra prediction. A case is exactly correct only when the decision, the complete set of proposals and both code lists all match.
 
 \section{Development corpus}\label{dataset-construction}
 
-\paragraph{Releases.} Two releases of a synthetic corpus exist.
-\begin{itemize}
-\item Release \texttt{0.1.0-draft} (25 October 2026) contains 128 statements in 32 intent families, with 96 development and 32 reserved statements.
-\item Development bundle \texttt{0.2.0-draft} (1 November 2026) keeps the 96 development statements unchanged and adds 48 statements in 12 new families for a second fictional institution, a design school. The reserved statements were not read, moved or relabelled.
-\end{itemize}
-All interpretation results in this thesis use the 0.2.0 development bundle.
+\paragraph{Releases.} The synthetic corpus was released twice. The first release, \texttt{0.1.0-draft} of 25 October 2026, contains 128 statements in 32 intent families, of which 96 are for development and 32 are reserved. The development bundle \texttt{0.2.0-draft} of 1 November 2026 keeps those 96 statements unchanged and adds 48 statements in 12 new families for a second fictional institution, a design school; the reserved statements were not read, moved or relabelled. All interpretation results in this thesis use the 0.2.0 development bundle.
 
 \paragraph{Content.} The bundle has 144 statements in 36 families. Each family is one intent written in four language categories: English, formal Arabic, Egyptian Arabic and mixed Arabic/English, giving 36 statements per category. The first context (96 statements) is a fictional department with a Sunday--Thursday week. The second (48 statements) is a design school with a Saturday--Thursday week and a 12-hour regular teaching load with overtime allowed. Each context lists instructors with aliases, rooms, groups, activities, the named teaching periods and a fictional saved timetable for lock requests.
 
-The expected decisions are \texttt{ready} for 76 statements, \texttt{clarify} for 44, \texttt{unsupported} for 16 and \texttt{conflict} for 8. The statements cover:
-\begin{itemize}
-\item clear and compound requests;
-\item negation, including Egyptian Arabic forms;
-\item missing days or times;
-\item ambiguous and unknown names, for example two instructors called Nour, and a person absent from the context;
-\item undefined terms such as ``early'';
-\item hard contradictions;
-\item requests outside the supported rules;
-\item minute-precise times;
-\item conversion from sessions to teaching hours.
-\end{itemize}
+The expected decisions are \texttt{ready} for 76 statements, \texttt{clarify} for 44, \texttt{unsupported} for 16 and \texttt{conflict} for 8. Besides clear and compound requests, the statements deliberately include the situations in which an interpreter is most tempted to guess: negation, including Egyptian Arabic forms; missing days or times; ambiguous and unknown names, such as two instructors called Nour or a person absent from the context; undefined terms such as ``early''; hard contradictions; requests outside the supported rules; minute-precise times; and conversions from sessions to teaching hours.
 
 \paragraph{Labels.} The statements and expected answers were written with the help of an AI assistant, following annotation guide~v2. The guide defines each decision, the supported proposal boundary and how ambiguity is to be resolved. Every item records its origin and has the status \texttt{draft\_unreviewed}. No human annotation, second annotator or adjudication took place, although the tools for them were built (gold-free review exports, immutable review records, Cohen's $\kappa$ comparison and adjudication forms). The expected answers are therefore one author's interpretation, and results against them are development figures. All results in this thesis use these labels. A later release (guide~v2.1, bundle \texttt{0.2.1-draft}) only merges two pairs of synonymous codes, changing eight labels in two families; it is the version to review next.
 
@@ -136,12 +89,7 @@ Both methods receive exactly the same input for each statement: the statement te
 
 \paragraph{Rule-based parser.} JadwAI's built-in parser uses deterministic patterns for English, formal Arabic and Egyptian Arabic, and matches names across scripts by their consonant sounds. It was measured twice. After the first run, its clarification codes were aligned with guide~v2, three cases where it guessed instead of asking were changed, and missing negations were added (Section~\ref{evidence-baseline}). Because these changes were made after looking at development errors, its reported figures are optimistic for this corpus.
 
-\paragraph{Local language model.} The language-model method uses \texttt{qwen2.5:7b-instruct} (Qwen2.5-7B-Instruct, 4-bit quantised) served by Ollama on the same laptop, with no network access needed. The statement is sent through the same code path as the running application (\texttt{extract\_candidate} with the local provider). The prompt carries the same task instructions as the adapter for an external model. Decoding is constrained by a JSON schema, so the reply always has the contract's shape. Two settings of this schema matter:
-
-\begin{itemize}
-\item \textbf{Field order.} The model generates fields in the order the schema lists them. An early run that asked for the decision first produced \texttt{unsupported} for almost every statement. The schema now lists proposals first, then clarifications and unsupported codes, and the decision last, so the decision is written after the model has stated what it found.
-\item \textbf{Code format.} Codes must be short lower-case identifiers of 3 to 60 letters, digits and underscores, starting with a letter. This prevents free-text explanations inside the code lists.
-\end{itemize}
+\paragraph{Local language model.} The language-model method uses \texttt{qwen2.5:7b-instruct} (Qwen2.5-7B-Instruct, 4-bit quantised) served by Ollama on the same laptop, with no network access needed. The statement is sent through the same code path as the running application (\texttt{extract\_candidate} with the local provider). The prompt carries the same task instructions as the adapter for an external model. Decoding is constrained by a JSON schema, so the reply always has the contract's shape. Two settings of this schema turned out to matter. The first is field order, because the model generates fields in the order the schema lists them. An early run that asked for the decision first produced \texttt{unsupported} for almost every statement, so the schema now lists proposals first, then clarifications and unsupported codes, and the decision last; the decision is thus written after the model has stated what it found. The second is the code format: codes must be short lower-case identifiers of 3 to 60 letters, digits and underscores, starting with a letter, which keeps free-text explanations out of the code lists.
 
 On a small check of 8 statements, the reordering raised correct decisions from 1 to 5. These 8 statements are part of the development corpus, so the change was also tuned on development data. Decoding used temperature~0, seed~42 and an 8{,}192-token context window. Each statement had one attempt with a 600-second time limit; a failed or invalid reply counts as an error, not as a skipped case.
 
@@ -153,16 +101,7 @@ On a small check of 8 statements, the reordering raised correct decisions from 1
 
 \section{Scoring and metrics}\label{metrics}
 
-All outputs are scored by the project's offline scorer, which first validates each output against the contract and the context. An output that names an entity not in the context, or breaks the contract, counts as wrong. Missing outputs fail their case, and every case stays in the denominator. The following measures are reported overall and separately for each language category:
-
-\begin{itemize}
-\item \textbf{Exact output} (primary): the proportion of statements whose whole output matches the expected one.
-\item \textbf{Decision accuracy}: the proportion with the correct decision.
-\item \textbf{Proposal precision, recall and F1}: proposals matched one-to-one with expected proposals.
-\item \textbf{Field F1}: agreement on individual fields of matched proposals, as a looser diagnostic.
-\item \textbf{Clarification F1} and \textbf{unsupported-request F1}: agreement on the code lists (RQ2).
-\item \textbf{Latency}: wall-clock seconds per statement, reported as the median.
-\end{itemize}
+All outputs are scored by the project's offline scorer, which first validates each output against the contract and the context. An output that names an entity not in the context, or breaks the contract, counts as wrong. Missing outputs fail their case, and every case stays in the denominator. The primary measure is \emph{exact output}, the proportion of statements whose whole output matches the expected one. \emph{Decision accuracy} relaxes this to the decision alone. Proposals are matched one-to-one with the expected proposals to give \emph{proposal precision, recall and F1}, and agreement on the individual fields of matched proposals gives a looser \emph{field F1}. For RQ2, \emph{clarification F1} and \emph{unsupported-request F1} measure agreement on the two code lists. \emph{Latency} is the median wall-clock time per statement. Every measure is reported overall and separately for each language category.
 
 Confidence intervals are 95\% percentile bootstrap intervals with 1{,}000 replicates, resampling whole families (seed~42), so that the four translations of an intent stay together. With 36 families the intervals are wide, and the per-language figures, which rest on 36 statements each, are exploratory. No significance test between the two methods is used as a main result, because the labels are draft and the parser was adjusted on the same data.
 
@@ -174,47 +113,18 @@ RQ4 was reframed as a comparison between a locally hosted base model and the sam
 
 \paragraph{Training.} Each round trained a QLoRA adapter (rank~16) on Qwen2.5-7B-Instruct with the Unsloth library on a free T4 GPU (Google Colab or Kaggle), with the loss computed only on JAI's final answer. Each adapter was merged into Ollama's 4-bit weights. To stop the small weight changes being lost when the weights were quantised again, each tensor was re-quantised to a different format (4-bit blocks to 6-bit, 6-bit to 5-bit). A separate script compared the merged weights with the base and the adapter, to check how much of the trained change was present in every trained matrix. Four rounds were trained (Table~\ref{tab:jai-rounds}): v1 on the original 210 examples, v2 on the same answers with the guide added to the prompts and an extra epoch, v3 on 243 examples whose answers were rewritten to follow the guide, and v4 on 317 examples that added families aimed at the failures found in live use with v3.
 
-\paragraph{Evaluation.} All candidates answered the same held-out cases with the production prompt, at temperature~0 and seed~42, on the same laptop. The cases were:
-\begin{itemize}
-\item 16 conversation cases and 5 action-choice cases from held-out families;
-\item from v1 on, three wordings of a new question that should be answered with ``not sure'';
-\item for v3 and v4, 13 cases from four new held-out families written for round~4, one for each live failure.
-\end{itemize}
-Three kinds of measurement were used:
-\begin{enumerate}
-\item \textbf{Automatic checks}: whether the reply is valid, whether it proposes an action it should not, whether it is in the user's language, whether it is at most 80 words, and whether the action chosen in the action cases is correct. These checks do not judge whether an answer is true.
-\item \textbf{Latency}: mean seconds per answer.
-\item \textbf{Blind side-by-side rating}, first of v1 and v3 on the 19 conversation answers, then of v3 and v4 on those 19 and the 13 round-4 cases. The two answers to each case were shown in random order without model names, and each was scored from 1 to 5 on four criteria: correct, logical, helpful and natural, giving at most 20 per case. The key was kept in a separate file. The rater was the project owner, who had read a short summary of some replies beforehand both times, so the ratings are neither independent nor fully blind. Totals from different rating sheets are not compared.
-\end{enumerate}
+\paragraph{Evaluation.} All candidates answered the same held-out cases with the production prompt, at temperature~0 and seed~42, on the same laptop. The cases were 16 conversation cases and 5 action-choice cases from held-out families. From v1 on, three wordings of a new question that should be answered with ``not sure'' were added, and v3 and v4 also answered 13 cases from four new held-out families written for round~4, one for each failure seen in live use.
+
+The answers were measured in three ways. Automatic checks recorded whether a reply was valid, whether it proposed an action it should not, whether it was in the user's language and at most 80 words long, and, in the action cases, whether it chose the right action; these checks say nothing about whether an answer is true. Latency was recorded as mean seconds per answer. Truth and usefulness were judged in a blind side-by-side rating, first of v1 and v3 on the 19 conversation answers, then of v3 and v4 on those 19 and the 13 round-4 cases. The two answers to each case were shown in random order without model names and scored from 1 to 5 on four criteria (correct, logical, helpful and natural), giving at most 20 points per case, with the key kept in a separate file. The rater was the project owner, who had read a short summary of some replies beforehand both times, so the ratings are neither independent nor fully blind, and totals from different rating sheets are not compared.
 Finally, the preferred candidate (v3) was used in the running application with questions taken from its weakest cases, to see whether the held-out results held in real multi-turn use, and the same questions were later asked of v4 in the same order.
 
 \section{Scheduling and validation evaluation}\label{scheduling-validation-and-system-behaviour-evaluation}
 
-\paragraph{Instances.} Three kinds of data were used:
-\begin{itemize}
-\item small hand-built instances, each designed to exercise one rule;
-\item a demonstration department workspace of 448 weekly sessions, 93 groups, 123 instructors and 65 rooms, derived from real course structures with invented names;
-\item the Winter 2026 university workbook (2{,}711 weekly sessions), entered through the data template;
-\item the Spring 2024 staff planning of the university (1{,}489 weekly sessions), loaded by script and compared with the timetable the university published from it.
-\end{itemize}
-The Winter 2026 data needed documented adjustments before a timetable could exist, and is therefore used to test the mechanism of generating in parts, not to produce a real university timetable. The Spring 2024 data, used with the supervisor's agreement, is the only case with a real timetable to compare against; it is compared at the level of cohorts, groups, days and periods, and only aggregate figures are reported (Section~\ref{evidence-real}).
+\paragraph{Instances.} The scheduler was exercised on data of increasing realism. Small hand-built instances each test one rule. A demonstration department workspace of 448 weekly sessions, 93 groups, 123 instructors and 65 rooms follows real course structures with invented names. The Winter 2026 university workbook, with 2{,}711 weekly sessions, was entered through the data template, and the university's Spring 2024 staff planning, with 1{,}489 weekly sessions, was loaded by script and compared with the timetable the university published from it. The Winter 2026 data needed documented adjustments before a timetable could exist, and is therefore used to test the mechanism of generating in parts, not to produce a real university timetable. The Spring 2024 data, used with the supervisor's agreement, is the only case with a real timetable to compare against; it is compared at the level of cohorts, groups, days and periods, and only aggregate figures are reported (Section~\ref{evidence-real}).
 
-\paragraph{Settings and measures.} All runs used one laptop (Intel Core i5-1038NG7, 16\,GB memory, CPU only), CP-SAT with eight search workers and seed~42. The measures recorded were:
-\begin{itemize}
-\item whether every session was placed;
-\item the hard violations found by the independent validator (zero is required for publication);
-\item room, instructor and group overlaps;
-\item the solver outcome (optimal, feasible, infeasible or unknown);
-\item wall-clock time.
-\end{itemize}
-Because parallel search is not deterministic, a different valid timetable can result from the same inputs.
+\paragraph{Settings and measures.} All runs used one laptop (Intel Core i5-1038NG7, 16\,GB memory, CPU only), CP-SAT with eight search workers and seed~42. Each run recorded whether every session was placed, the hard violations found by the independent validator (zero is required for publication), any room, instructor or group overlaps, the solver outcome and the wall-clock time. Because parallel search is not deterministic, a different valid timetable can result from the same inputs.
 
-\paragraph{Testing the validator and the gates.} The following checks were used:
-\begin{itemize}
-\item \textbf{Seeded violations.} Valid timetables were changed to break exactly one rule, and the validator had to report that rule and the sessions it affects.
-\item \textbf{Comparison with the solver model.} Given timetables were checked against the solver model by fixing every assignment variable with an equality constraint (not a hint) and solving for feasibility.
-\item \textbf{Gate tests.} Automated tests check that an unapproved proposal never reaches the solver input, that an unsupported request creates no rule, that a short time limit on a feasible instance never reports \emph{infeasible}, and that a timetable failing validation cannot be published.
-\end{itemize}
+\paragraph{Testing the validator and the gates.} The validator was tested by seeding violations: valid timetables were changed to break exactly one rule, and the validator had to report that rule and the sessions it affects. It was also compared with the solver model, by fixing every assignment variable of a given timetable with an equality constraint (not a hint) and solving for feasibility. The gates around the solver were covered by automated tests, which check that an unapproved proposal never reaches the solver input, that an unsupported request creates no rule, that a short time limit on a feasible instance never reports \emph{infeasible}, and that a timetable failing validation cannot be published.
 
 \paragraph{Repair diagnosis.} Deliberately impossible inputs were created, such as locked clashes, an instructor unavailable all week, or a daily limit below the teaching load. The diagnosis had to name a minimal set of changes, and a repaired timetable had to pass validation against everything else (Section~\ref{evidence-repair}).
 
@@ -230,31 +140,15 @@ Each reported measurement is stored in the repository with the script that produ
 
 \section{Ethics and privacy}\label{ethics-privacy-and-consent}
 
-\begin{itemize}
-\item All statements, contexts and training conversations are fictional. The demonstration workspace uses invented names.
-\item The language model runs on the same machine as the application. No statement, timetable or personal data was sent to an external AI service during the evaluation.
-\item No human participants took part, so no participant data was collected.
-\item AI tools were used to draft the corpus, the training examples and parts of the implementation. This is stated wherever such material is evaluated, and the author is responsible for checking the claims and the records.
-\end{itemize}
+All statements, contexts and training conversations are fictional, and the demonstration workspace uses invented names. The real Spring 2024 data was used only with the supervisor's agreement and is reported as aggregate figures without staff names. Because the language model runs on the same machine as the application, no statement, timetable or personal data was sent to an external AI service during the evaluation. No human participants took part, so no participant data was collected. AI tools were used to draft the corpus, the training examples and parts of the implementation; this is stated wherever such material is evaluated, and the author remains responsible for checking the claims and the records.
 
 \section{Threats to validity}\label{threats-to-validity}
 
 \paragraph{Construct validity.} The expected answers encode one interpretation and were not reviewed by a second person. Some statements may have more than one reasonable reading. Exact output is a strict measure, so field F1 is reported alongside it. The automatic checks for JAI measure form (language, length, unwanted actions), not truth, and the human ratings had a single rater who was not independent. Two pairs of codes in the draft labels were synonyms, which penalises a method that picks the other synonym; they were merged in guide~v2.1 after the runs reported here.
 
-\paragraph{Internal validity.}
-\begin{itemize}
-\item Both interpretation methods were adjusted after looking at development errors: the parser's codes and negations, the model's schema order, and the code meanings in the second model prompt, which were written from the labels. Their scores are therefore optimistic.
-\item The same author wrote the corpus, the parser, the prompts and the scorer, and also built the solver and the validator. Shared misunderstandings are possible. Seeded faults and the comparison with the solver model reduce this risk but do not remove it.
-\item The AI assistant that helped draft the corpus and training data is itself a language model, and its style may favour models of a similar kind.
-\end{itemize}
+\paragraph{Internal validity.} Both interpretation methods were adjusted after looking at development errors: the parser's codes and negations, the model's schema order, and the code meanings in the second model prompt, which were written from the labels. Their scores are therefore optimistic. The same author wrote the corpus, the parser, the prompts and the scorer, and also built the solver and the validator, so misunderstandings may be shared between them; seeded faults and the comparison with the solver model reduce this risk without removing it. Finally, the AI assistant that helped draft the corpus and the training data is itself a language model, and its style may favour models of a similar kind.
 
-\paragraph{External validity.}
-\begin{itemize}
-\item The statements are synthetic and may be easier or harder than real administrators' wording.
-\item Egyptian Arabic was written by the author and does not cover regional variation.
-\item There are two fictional contexts, one machine, one seed and temperature~0.
-\item Results concern one 7-billion-parameter model and may not transfer to other models or later versions.
-\end{itemize}
+\paragraph{External validity.} The statements are synthetic and may be easier or harder than real administrators' wording, and the Egyptian Arabic was written by the author without covering regional variation. The evidence comes from two fictional contexts, one machine, one seed and temperature~0, and concerns a single 7-billion-parameter model, so it may not transfer to other models or later versions.
 
 \paragraph{Conclusion validity.} Only 36 families and 13--19 assistant cases per measure were available, so the intervals are wide and small differences between methods or rounds should not be over-read.
 

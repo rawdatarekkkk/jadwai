@@ -13,7 +13,7 @@ It is derived from the project's Software Requirements Specification (SRS) v0.4 
 Table~\ref{tab:fr-areas} groups the 78 functional requirements by area. Of these, 55 are implemented, 17 partly implemented and 6 not started.
 
 \begin{longtable}{@{}p{0.26\textwidth}p{0.17\textwidth}p{0.155\textwidth}p{0.33\textwidth}@{}}
-\caption{Functional requirements by area.}\label{tab:fr-areas}\\
+\caption{Functional requirements}\label{tab:fr-areas}\\
 \toprule
 Area & Requirements & Status & Main gaps \\
 \midrule
@@ -39,13 +39,14 @@ Extensions & FR-052--FR-057 & Mostly not started & Arabic extraction (FR-054) wo
 Exception handling & FR-059--FR-064 & Partial & Cancelled results are not retained \\
 \bottomrule
 \end{longtable}
+\noindent{\small Each row is one area of the system: the requirements it contains, how many of them are implemented, partly implemented or not started, and the main gaps that remain.}
 
 \section{Non-functional requirements}
 
 The SRS defines 23 non-functional requirements and invents no numeric targets; values that depend on later decisions remain open. Table~\ref{tab:nfr} summarises them.
 
 \begin{longtable}{@{}p{0.19\textwidth}p{0.17\textwidth}p{0.56\textwidth}@{}}
-\caption{Non-functional requirements and prototype status.}\label{tab:nfr}\\
+\caption{Non-functional requirements}\label{tab:nfr}\\
 \toprule
 Category & Requirements & Status \\
 \midrule
@@ -68,82 +69,130 @@ Localisation & NFR-021 & English and Arabic interface with right-to-left layout;
 Observability, licensing & NFR-022, 023 & Partial; licence list not yet checked \\
 \bottomrule
 \end{longtable}
+\noindent{\small Each row groups related non-functional requirements and states what the prototype does for them; values that depend on later decisions remain open.}
 
 \chapter{Screenshots of the Prototype}\label{app:screenshots}
+\raggedbottom
 
-The following screenshots were taken from the running prototype on 23 November 2026 in the demonstration workspace (a browser window of 1440$\times$900 pixels). All names of people are demonstration placeholders. Further screenshots are in the repository folder \texttt{docs/screenshots}.
+The screenshots below follow one timetabling administrator through a semester in JadwAI, from an empty workspace to published teaching and examination timetables. Each step begins with the user story it serves. They were taken from the running prototype on 23 November 2026 in the demonstration workspace, in a browser window of 1440$\times$900 pixels; all names of people are demonstration placeholders. Further screenshots are in the repository folder \texttt{output/screenshots/}.
 
-\begin{figure}[p]
+\section*{Starting the semester}
+
+\emph{As the timetabling administrator, I want to see at a glance what the semester contains and what is still missing, so that I know where to start.} After signing in, the administrator lands on the Overview. It counts the teaching activities, instructors, rooms and student groups already entered, and a short setup path shows which of the three stages (data, rules, timetable) is ready.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{02-overview.jpg}
-\caption{Overview page of the administrator workspace: counts of activities, instructors, rooms and student groups, the setup path and recent activity.}
+\includegraphics[width=0.92\textwidth]{02-overview.jpg}
+\caption{Workspace overview}
 \label{fig:shot-overview}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small The counts link to the academic data, the setup path shows the next step, and recent activity lists the latest changes with the person who made them.\end{minipage}
 \end{figure}
 
-\begin{figure}[p]
+\emph{As the administrator, I want to enter courses, instructors, rooms and groups once, so that every timetable is built from the same data.} The administrator therefore opens Academic data, where each course is entered with its lectures, tutorials and laboratories, and instructors, groups and rooms have their own tabs. A whole semester can also be loaded from a CSV file, which is checked and previewed before anything is saved.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{03-academic-data.jpg}
-\caption{Academic data: teaching activities of each course, with separate tabs for instructors, student groups and rooms, and CSV import.}
+\includegraphics[width=0.92\textwidth]{03-academic-data.jpg}
+\caption{Academic data}
 \label{fig:shot-academic-data}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small Teaching activities of each course, with separate tabs for instructors, student groups and rooms, and CSV import with a preview and a list of errors.\end{minipage}
 \end{figure}
 
-\begin{figure}[p]
+\section*{Stating the rules in one's own words}
+
+\emph{As the administrator, I want to type a requirement the way a colleague said it, in English or Arabic, so that I do not have to translate it into a form.} With the data in place, the administrator turns to Constraints and types, for example, that an instructor cannot teach on Sunday morning. JadwAI interprets the sentence as a proposal and does not create a rule yet.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{04-constraints.jpg}
-\caption{Constraints: a requirement can be typed in English or Arabic and is interpreted as a proposal; approved rules are listed below with their strength (preference or mandatory).}
+\includegraphics[width=0.92\textwidth]{04-constraints.jpg}
+\caption{Typing a constraint}
 \label{fig:shot-constraints}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small A requirement typed in English or Arabic becomes a proposal; approved rules are listed below it with their strength, mandatory or preference.\end{minipage}
 \end{figure}
 
-\begin{figure}[p]
+\emph{As the administrator, I want to see exactly how my sentence was understood before it affects anything, so that a misunderstanding cannot slip into the timetable.} The proposal is shown beside the original text with every field editable. Only after the administrator accepts it does it become a draft rule, and only an approved rule is used when a timetable is generated.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{09-proposal-review.jpg}
-\caption{Proposal review: a requirement is interpreted by the locally hosted model and shown beside the original text for correction before any rule is created.}
+\includegraphics[width=0.92\textwidth]{09-proposal-review.jpg}
+\caption{Reviewing a proposal}
 \label{fig:shot-proposal-review}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small The local model's interpretation is shown beside the original requirement, with any clarification questions, for correction before any rule is created.\end{minipage}
 \end{figure}
 
-\begin{figure}[p]
+\section*{Building and publishing the teaching timetable}
+
+\emph{As the administrator, I want to generate a weekly timetable from the approved rules and know whether it can be trusted, so that I can publish it with confidence.} On the Timetable page the administrator checks the inputs, starts generation (built in parts when the university is large) and follows its progress; every saved draft is listed with its status.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{13-teaching-timetable-top.jpg}
-\caption{Teaching timetable: generation from approved rules only, building in parts, input checks, search settings and the list of saved drafts.}
+\includegraphics[width=0.92\textwidth]{13-teaching-timetable-top.jpg}
+\caption{Generating a timetable}
 \label{fig:shot-teaching-timetable-top}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small Generation uses approved rules only; input checks, building in parts, search settings and the list of saved drafts are on the same page.\end{minipage}
 \end{figure}
 
-\begin{figure}[p]
+\emph{As the administrator, I want to inspect the result session by session and fix individual sessions, so that the published week is one I would sign off.} The generated week shows each session with its time, course, activity, instructor and room. A session can be kept fixed for later regenerations, and the timetable is published only after it passes the independent validator again.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{15-teaching-timetable-2.jpg}
-\caption{Part of a published teaching timetable: each session shows time, course, activity, instructor and room, with an option to keep it fixed in later regenerations.}
+\includegraphics[width=0.92\textwidth]{15-teaching-timetable-2.jpg}
+\caption{A published timetable}
 \label{fig:shot-teaching-timetable-2}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small Each session shows its time, course, activity, instructor and room, with an option to keep it fixed when the timetable is regenerated.\end{minipage}
 \end{figure}
 
-\begin{figure}[p]
+\section*{Planning the examinations}
+
+\emph{As the administrator, I want quizzes, midterms and finals planned in the same place, so that no student sits two exams at once and every hall is supervised.} For the midterms, the administrator chooses the exam period and the daily limit, and JadwAI places every exam in halls with enough seats and a TA invigilator for each hall.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{16-exam-timetable.jpg}
-\caption{Examination timetable: midterms by day and time with hall, capacity and invigilator; the summary reports back-to-back examination days across groups.}
+\includegraphics[width=0.92\textwidth]{16-exam-timetable.jpg}
+\caption{Midterm timetable}
 \label{fig:shot-exam-timetable}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small Midterms by day and time with hall, capacity and invigilator; the summary reports back-to-back exam days across groups and what would reduce them.\end{minipage}
 \end{figure}
 
-\begin{figure}[p]
+\emph{As the administrator, I want to ask questions and request tasks in a chat, so that I do not have to look for the right page.} The JAI chat sits beside every page. It answers questions about the timetable and prepares tasks, such as an exam timetable for given dates, which run only after the administrator confirms them.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{18-jai-chat.jpg}
-\caption{The JAI chat panel beside the exam settings: example questions and tasks; a proposed change runs only after the administrator confirms it.}
+\includegraphics[width=0.92\textwidth]{18-jai-chat.jpg}
+\caption{The JAI chat}
 \label{fig:shot-jai-chat}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small Example questions and tasks beside the exam settings; a change proposed in the chat runs only after the administrator confirms it.\end{minipage}
 \end{figure}
 
-\begin{figure}[p]
+\section*{Working in Arabic}
+
+\emph{As an Arabic-speaking administrator, I want the whole interface in Arabic, so that I can work in my own language.} Every page can be switched to Arabic, with a right-to-left layout and mixed Arabic and English text kept in reading order.
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{11-overview-arabic.jpg}
-\caption{Arabic interface: the same overview page with right-to-left layout.}
+\includegraphics[width=0.92\textwidth]{11-overview-arabic.jpg}
+\caption{Arabic overview}
 \label{fig:shot-overview-arabic}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small The same Overview page as Figure~\ref{fig:shot-overview}, laid out from right to left.\end{minipage}
 \end{figure}
 
-\begin{figure}[p]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{12-timetable-arabic.jpg}
-\caption{Arabic interface: the examination settings page.}
+\includegraphics[width=0.92\textwidth]{12-timetable-arabic.jpg}
+\caption{Arabic exam settings}
 \label{fig:shot-timetable-arabic}
+\par\smallskip
+\begin{minipage}{0.92\textwidth}\small The examination settings in Arabic, with dates, the daily limit and the exam type.\end{minipage}
 \end{figure}
-
-\clearpage
 
 \chapter{Project Record and Traceability}\label{app:planning}
 
@@ -154,7 +203,7 @@ The following screenshots were taken from the running prototype on 23 November 2
 Table~\ref{tab:timeline} lists the main milestones of the project as they happened.
 
 \begin{longtable}[]{@{}p{0.24\textwidth}p{0.68\textwidth}@{}}
-\caption{Project milestones.}\label{tab:timeline}\\
+\caption{Project milestones}\label{tab:timeline}\\
 \toprule
 Date (2026) & Milestone \\
 \midrule
@@ -172,24 +221,18 @@ Date (2026) & Milestone \\
 23--24 November & Fine-tuning round 4 and its blind rating; two local-model extraction runs on the development corpus; examination publishing as a built-in chat route; annotation guide v2.1 merges two pairs of synonymous codes; thesis moved to the GIU template \\
 10 December & Full draft due to the supervisor \\
 \end{longtable}
+\noindent{\small The milestones are listed in the order in which they happened, from the proposal to the draft due to the supervisor.}
 
 \section{Deliverables}\label{proposed-deliverables-of-the-study}
 
-\begin{itemize}
-\item The JadwAI prototype (\texttt{frontend/}, \texttt{backend/}, \texttt{worker/}) with its automated tests.
-\item The requirements with their status (\texttt{docs/REQUIREMENTS.md}, summarised in Appendix~\ref{app:requirements}).
-\item The output contract, annotation guides, synthetic corpus and offline scorer (\texttt{evaluation/}).
-\item The fine-tuning data, training notebook, merge and evaluation tools, and results (\texttt{finetuning/}).
-\item The scripts, logs, predictions and scores behind every reported measurement, in \texttt{thesis/evidence/}.
-\item This thesis.
-\end{itemize}
+The project delivers the JadwAI prototype (\texttt{frontend/}, \texttt{backend/}, \texttt{worker/}) with its automated tests, and the requirements with their status (\texttt{docs/REQUIREMENTS.md}, summarised in Appendix~\ref{app:requirements}). The evaluation material consists of the output contract, annotation guides, synthetic corpus and offline scorer (\texttt{evaluation/}), the fine-tuning data, training notebook, merge and evaluation tools and their results (\texttt{finetuning/}), and the scripts, logs, predictions and scores behind every reported measurement (\texttt{thesis/evidence/}). The last deliverable is this thesis.
 
 \section{Traceability to the requirements}\label{consistency-with-the-srs-traceability}
 
 Table~\ref{tab:trace} links each part of the method in Chapter~\ref{methodology-proposed-study} to the functional requirements it relies on.
 
 \begin{longtable}[]{@{}p{0.5\textwidth}p{0.42\textwidth}@{}}
-\caption{Traceability of the method to the requirements.}\label{tab:trace}\\
+\caption{Method traceability}\label{tab:trace}\\
 \toprule
 Element of the method & Requirement or procedure \\
 \midrule
@@ -217,3 +260,4 @@ Reproducibility records & FR-023--FR-025; NFR-016 \\
 Comparison of validator and solver model & NFR-002 (research procedure) \\
 Annotator agreement and confidence intervals & Research procedure, no FR \\
 \end{longtable}
+\noindent{\small Each part of the method in Chapter~\ref{methodology-proposed-study} is linked to the functional requirements it relies on and to the evidence that reports it.}

@@ -21,14 +21,14 @@ PAGES = {  # page: words that name it (English, Arabic)
     'accounts': ('accounts page', 'accounts', 'users page', 'الحسابات'),
     'activity': ('activity log', 'activity page', 'سجل النشاط'),
     'evaluation': ('evaluation page', 'evaluation', 'التقييم'),
-    'proposals': ('proposal review', 'proposals page', 'proposals', 'المقترحات'),
+    'proposals': ('proposal review', 'proposals page', 'proposals', 'interpretations to review', 'المقترحات'),
     'settings': ('semester settings', 'settings', 'calendar settings', 'الاعدادات'),
     'import': ('import page', 'import', 'استيراد'),
     'advising': ('advising students', 'advising', 'طلاب الارشاد', 'الارشاد'),
 }
 PAGE_NAMES = {'overview': ('Overview', 'الرئيسية'), 'data': ('Academic data', 'البيانات الأكاديمية'), 'courses': ('Course setup', 'إعداد المقررات'),
               'constraints': ('Constraints', 'القيود'), 'timetable': ('Timetable', 'الجدول'), 'exams': ('Exams', 'الامتحانات'), 'accounts': ('Accounts', 'الحسابات'),
-              'activity': ('Activity log', 'سجل النشاط'), 'evaluation': ('Evaluation', 'التقييم'), 'proposals': ('Proposal review', 'مراجعة المقترحات'),
+              'activity': ('Activity log', 'سجل النشاط'), 'evaluation': ('Evaluation', 'التقييم'), 'proposals': ('Constraints (interpretations to review)', 'القيود (التفسيرات بانتظار المراجعة)'),
               'settings': ('Semester settings', 'إعدادات الفصل'), 'import': ('Import data', 'استيراد البيانات'), 'advising': ('Advising students', 'طلاب الإرشاد')}
 OPEN_VERB = r'^(?:please\s+)?(?:open|go to|show me the|show the|take me to|navigate to|bring up|افتح|روح|وديني|اعرض)\b\s*'
 RULE_CUES = ('can\'t', 'cant', 'cannot', 'not available', 'unavailable', 'no classes', 'no class', 'no lectures', 'prefer', 'prefers', 'only', 'at most',

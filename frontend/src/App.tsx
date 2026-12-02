@@ -192,7 +192,8 @@ export default function App() {
     }
   };
   const navigate = (p: Page, k?: RecordKind) => {
-    setPage(p);
+    // Proposal review lives on the Constraints page; the Evaluation page only exists with research tools on.
+    setPage(p === "proposals" ? "constraints" : p === "evaluation" && !ws?.research_tools ? "overview" : p);
     if (k) setKind(k);
   };
   const switchLanguage = () => setLang(lang === "en" ? "ar" : "en");
@@ -365,7 +366,7 @@ export default function App() {
               "constraints",
               "timetable",
               "activity",
-              ...(user.role === "administrator" ? ["accounts", ...(ws?.research_tools ? ["evaluation"] : []), "proposals"] : []),
+              ...(user.role === "administrator" ? ["accounts", ...(ws?.research_tools ? ["evaluation"] : [])] : []),
             ] as Page[]
           ).map((p, i) => (
             <button
@@ -877,6 +878,7 @@ export default function App() {
                     <span>{t("ai")}</span>
                   </div>
                   {user.role === "administrator" && <TypedConstraint ws={ws} lang={lang} t={t} refresh={refresh}/>}
+                  {user.role === "administrator" && <Proposals key={user.id} ws={ws} lang={lang} refresh={refresh} embedded research={!!ws.research_tools}/>}
                   <AssignmentLocks ws={ws} lang={lang} administrator={user.role === "administrator"} refresh={refresh}/>
                   <div className="rules-grid">
                     {ws.rules
@@ -978,7 +980,7 @@ export default function App() {
                   refresh={refresh}
                 />
               )}
-              {page === "proposals" && user.role === "administrator" && <Proposals key={user.id} ws={ws} lang={lang} refresh={refresh}/>}
+              
               {page === "evaluation" && user.role === "administrator" && ws.research_tools && <Evaluation key={user.id} lang={lang} reviewOwnerId={user.id} annotationStore={annotationStore}/>}
               {page === "accounts" && user.role === "administrator" && (
                 <Accounts

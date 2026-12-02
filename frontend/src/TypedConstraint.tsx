@@ -50,10 +50,12 @@ export function TypedConstraint({ ws, lang, t, refresh }: { ws: Workspace; lang:
     setBusy(true); setMessage("");
     try { await action(); } catch (e) { const code = e instanceof ApiError ? e.code : "invalid_input"; setMessage(errors[code]?.[ar ? 1 : 0] || code); } finally { setBusy(false); }
   }
-  const interpretBuiltin = () => run(async () => setSaved(await api<Saved>("/proposals/interpret", "POST", { text, request_key: requestKey("parser:" + text) }, ws.version)));
+  // Tell the interpretations list on this page that a new one was saved or one was reviewed.
+  const announce = () => window.dispatchEvent(new Event("jadwai:proposals-changed"));
+  const interpretBuiltin = () => run(async () => setSaved(await api<Saved>("/proposals/interpret", "POST", { text, request_key: requestKey("parser:" + text) }, ws.version))).then(announce);
   // The built-in parser answers instantly; the slower local model is only asked when the parser cannot
   // turn the text into ready rules.
-  const interpret = () => !gpt ? interpretBuiltin() : run(async () => {
+  const interpret = () => (!gpt ? interpretBuiltin() : run(async () => {
     const quick = await api<Saved>("/proposals/interpret", "POST", { text, request_key: requestKey("parser:" + text) }, ws.version);
     // Ask the slow model only when the parser could not read the sentence. A question it can ask now
     // (which Ahmed? which day? which time?) is shown at once: the model cannot answer those either.
@@ -67,7 +69,7 @@ export function TypedConstraint({ ws, lang, t, refresh }: { ws: Workspace; lang:
       const all = await api<{ proposals: Saved[] }>("/proposals");
       setSaved(all.proposals.find(p => p.id === job.proposal_id) || quick);
     } finally { setModelSince(null); }
-  });
+  })).then(announce);
   const create = () => run(async () => {
     if (!saved) return;
     await api(`/proposals/${saved.id}/review`, "POST", { action: "create_drafts", rationale: "Confirmed typed constraint", request_key: requestKey("review:" + saved.id) }, ws.version);

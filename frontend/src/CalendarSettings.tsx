@@ -17,12 +17,15 @@ export function CalendarSettings({
   lang,
   save,
   busy,
+  setResearchTools,
 }: {
   ws: Workspace;
   t: (key: Word) => string;
   lang: "en" | "ar";
   save: (body: unknown) => Promise<void>;
   busy: boolean;
+  /** Administrators only: show or hide the research tools; saved at once, separately from the calendar. */
+  setResearchTools?: (enabled: boolean) => Promise<void>;
 }) {
   const calendar = ws.calendar || DEFAULT_CALENDAR;
   const [namedPeriods, setNamedPeriods] = useState(
@@ -34,6 +37,7 @@ export function CalendarSettings({
   const [days, setDays] = useState(calendar.days),
     [error, setError] = useState("");
   return (
+    <>
     <form
       onSubmit={(e) => {
         e.preventDefault();
@@ -232,5 +236,17 @@ export function CalendarSettings({
         </button>
       </div>
     </form>
+    {setResearchTools && (
+      <section className="research-tools-setting">
+        <label className="check-label">
+          <input type="checkbox" checked={!!ws.research_tools} disabled={busy} onChange={(e) => void setResearchTools(e.target.checked)} />
+          {lang === "ar" ? "إظهار أدوات البحث (صفحة التقييم)" : "Show research tools (the Evaluation page)"}
+        </label>
+        <p className="room-type-help">{lang === "ar"
+          ? "أدوات مراجعة بيانات التقييم الخاصة بالرسالة، وليست جزءاً من إعداد الجداول. مخفية افتراضياً؛ المراجعات المحفوظة تبقى كما هي."
+          : "Tools for reviewing the thesis evaluation data, not part of timetabling. Hidden by default; saved reviews are kept either way."}</p>
+      </section>
+    )}
+    </>
   );
 }

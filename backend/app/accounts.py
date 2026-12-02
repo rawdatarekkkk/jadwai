@@ -88,7 +88,7 @@ def live():
 
 
 # Latest migration revision; bump with every new migration.
-SCHEMA_HEAD = "0035"
+SCHEMA_HEAD = "0036"
 
 
 @router.get("/api/health")

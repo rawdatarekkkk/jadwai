@@ -21,7 +21,7 @@ from app.models import (
     User,
     Workspace,
 )
-from app.schemas import CalendarInput, RuleInput
+from app.schemas import CalendarInput, RuleInput, Strict
 from app.schedules import router as schedules_router
 
 from contextlib import asynccontextmanager
@@ -101,6 +101,7 @@ def workspace(
         "name": ws.name,
         "term": ws.term,
         "version": ws.version,
+        "research_tools": bool(ws.research_tools),
         "calendar": {
             key: getattr(ws, key)
             for key in [
@@ -304,6 +305,23 @@ def update_calendar(
     event(db, ws, user, "calendar.updated", body.term, changes_inputs=True)
     db.commit()
     return {"version": ws.version}
+
+
+class ResearchTools(Strict):
+    enabled: bool
+
+
+@app.put("/api/workspace/research-tools")
+def set_research_tools(body: ResearchTools, user=Depends(current_user), db: DB = Depends(db_session)):
+    """Show or hide the research tools (Evaluation page). Not a scheduling input, so drafts stay current."""
+    from app.dependencies import event
+    if user.role != "administrator":
+        fail(403, "forbidden")
+    ws = db.get(Workspace, 1)
+    ws.research_tools = body.enabled
+    event(db, ws, user, "settings.research_tools", "on" if body.enabled else "off")
+    db.commit()
+    return {"research_tools": ws.research_tools}
 
 
 from app.source_timetables import router as source_timetables_router

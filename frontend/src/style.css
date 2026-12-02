@@ -3809,3 +3809,4 @@ legend small {
 .exam-quiz-placement legend { font-weight:700; margin-bottom:6px; }
 .exam-class-types { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin-left:26px; }
 .exam-class-types .room-type-help { flex-basis:100%; margin:2px 0 0; }
+.research-tools-setting { margin-top:18px; padding-top:14px; border-top:1px solid #e3e9df; }

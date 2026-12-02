@@ -365,7 +365,7 @@ export default function App() {
               "constraints",
               "timetable",
               "activity",
-              ...(user.role === "administrator" ? ["accounts", "evaluation", "proposals"] : []),
+              ...(user.role === "administrator" ? ["accounts", ...(ws?.research_tools ? ["evaluation"] : []), "proposals"] : []),
             ] as Page[]
           ).map((p, i) => (
             <button
@@ -979,7 +979,7 @@ export default function App() {
                 />
               )}
               {page === "proposals" && user.role === "administrator" && <Proposals key={user.id} ws={ws} lang={lang} refresh={refresh}/>}
-              {page === "evaluation" && user.role === "administrator" && <Evaluation key={user.id} lang={lang} reviewOwnerId={user.id} annotationStore={annotationStore}/>}
+              {page === "evaluation" && user.role === "administrator" && ws.research_tools && <Evaluation key={user.id} lang={lang} reviewOwnerId={user.id} annotationStore={annotationStore}/>}
               {page === "accounts" && user.role === "administrator" && (
                 <Accounts
                   user={user}
@@ -1075,6 +1075,12 @@ export default function App() {
             t={t}
             lang={lang}
             busy={busy}
+            setResearchTools={user.role === "administrator" ? async (enabled) => {
+              await api("/workspace/research-tools", "PUT", { enabled });
+              await refresh();
+              if (!enabled && page === "evaluation") navigate("overview");
+              setToast(t("changesSaved"));
+            } : undefined}
             save={async (body) => {
               setBusy(true);
               try {

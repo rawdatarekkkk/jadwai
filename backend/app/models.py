@@ -54,6 +54,8 @@ class Workspace(Base):
     realism_policy: Mapped[dict] = mapped_column(JSON, default=dict)
     start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Research tools (the Evaluation page) are hidden from the sidebar unless switched on in Semester settings.
+    research_tools: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class User(Base):

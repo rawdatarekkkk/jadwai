@@ -51,6 +51,8 @@ export const LIMIT_RULES: RuleType[] = ["lecture_before_tutorial", "activity_roo
 export const clockHour = (h: number) => `${String(Math.floor(h)).padStart(2, "0")}:${h % 1 ? "30" : "00"}`;
 export type AssignmentLock = {id:string;source_run_id:string;activity_id:string;occurrence:number;instructor_id:string|null;room_id:string|null;day:string|null;start_minute:number|null;status:"draft"|"approved";approved_by?:string|null};
 export type Workspace = {
+  /** Research tools (the Evaluation page) shown in the sidebar. */
+  research_tools?: boolean;
   course_catalog?: CatalogCourse[];
   assignment_locks?: AssignmentLock[];
   name: string;

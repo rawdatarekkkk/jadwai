@@ -260,3 +260,14 @@ def test_api_root_sends_browsers_to_the_website(environment):
     client, _ = environment
     response = client.get('/', follow_redirects=False)
     assert response.status_code == 307 and response.headers['location'].startswith('http')
+
+
+def test_research_tools_switch_hides_evaluation_without_changing_inputs(environment):
+    client, _ = environment
+    login(client)
+    ws = client.get('/api/workspace').json()
+    assert ws['research_tools'] is False  # hidden by default
+    before = ws['version']
+    assert client.put('/api/workspace/research-tools', json={'enabled': True}).json() == {'research_tools': True}
+    ws = client.get('/api/workspace').json()
+    assert ws['research_tools'] is True and ws['version'] == before  # not a scheduling input: drafts stay current

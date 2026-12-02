@@ -1,3 +1,4 @@
+import { TargetPicker } from "./AnnotationRuleEditor";
 import React, { useEffect, useRef, useState, useId } from "react";
 import { clockHour, LIMIT_RULES, type Workspace, type DataRecord, type RecordKind, type Rule, type RuleType } from "./api";
 import { describeRule, ruleTarget } from "./RuleText";
@@ -767,16 +768,10 @@ export function RuleForm({
             ))}
           </select>
         </label>
-        {spec && <label>
-          {t(spec[1] === "instructors" ? "instructor" : spec[1])}
-          <select required value={targetId} onChange={(e) => setTarget(e.target.value)}>
-            {targets.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}{r.kind === "courses" && r.activity_type ? ` (${t(r.activity_type as Word)})` : ""}
-              </option>
-            ))}
-          </select>
-        </label>}
+        {spec && <TargetPicker key={spec[1]} index={0} ar={document.documentElement.dir === "rtl"} disabled={false} groups={spec[1] === "groups"}
+          title={t(spec[1] === "instructors" ? "instructor" : spec[1])} value={targetId} onChange={setTarget}
+          entities={targets.map((r) => ({ id: r.id, code: r.code, year: (r as { year?: number }).year ?? null, major: (r as { major?: string }).major ?? null,
+            name: `${r.name}${r.kind === "courses" && r.activity_type ? ` (${t(r.activity_type as Word)})` : ""}` }))} />}
         {!limit && <label>
           {t("day")}
           <select value={day} onChange={(e) => setDay(e.target.value)}>

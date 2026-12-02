@@ -9,8 +9,9 @@ type Editable=RuleDraft&{title:string};
 const targetFields=['instructor_id','room_id','group_id','activity_id'];
 function drafts(output:Envelope):Editable[]{return output.proposals.map(p=>({title:String(p.data.title||''),type:String(p.data.type||''),target:String(targetFields.map(k=>p.data[k]).find(Boolean)||''),day:String(p.data.day||''),start:String(p.data.start_hour??''),end:String(p.data.end_hour??'')}));}
 function context(row:Saved):AnnotationContext{
- const records=row.record.context.records;
- const entities=(kind:string)=>records.filter(r=>r.kind===kind).map(r=>({id:r.id,name:r.data.name}));
+ const records=row.record.context.records as {id:string;kind:string;data:{name:string;code?:string;year?:number|null;major?:string|null}}[];
+ // Codes, years and majors let the rule editor sort the lists and narrow groups by year and major.
+ const entities=(kind:string)=>records.filter(r=>r.kind===kind).map(r=>({id:r.id,name:r.data.name,code:r.data.code,year:r.data.year??null,major:r.data.major??null}));
  return {id:row.id,calendar:row.record.context.calendar,instructors:entities('instructors'),rooms:entities('rooms'),groups:entities('groups'),activities:entities('courses')};
 }
 /** The review of interpretations. Embedded on the Constraints page: interpretations waiting for a decision first,

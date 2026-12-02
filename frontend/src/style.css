@@ -3821,3 +3821,4 @@ legend small {
 .proposal-group h4 { margin:0 0 6px; font-size:.92em; color:#5f6f63; font-weight:600; }
 .model-offer { display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:#f6f8f3; border:1px solid #dde7d6; border-radius:10px; padding:10px 12px; margin-top:8px; }
 .model-offer p { margin:0; flex:1 1 260px; }
+.target-cascade { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; grid-column:1 / -1; }

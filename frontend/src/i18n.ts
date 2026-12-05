@@ -41,7 +41,7 @@ export const words = {
     importHelp:
       "Preview every row before saving. Nothing is imported unless all rows pass. For activities, use existing instructor and group codes; separate multiple codes or equipment names with |. Maximum 500 rows and 1 MB.",
     expectedHeaders: "CSV headers",
-    chooseCsv: "Choose a CSV file",
+    chooseCsv: "Choose an Excel (.xlsx) or CSV file",
     importRows: "rows",
     importReady: "Ready to import",
     importNeedsCorrection: "Correct the file before importing",
@@ -425,7 +425,7 @@ export const words = {
     importHelp:
       "راجع كل صف قبل الحفظ. لن يتم استيراد أي بيانات إلا بعد نجاح جميع الصفوف. استخدم رموز المدرسين والمجموعات الموجودة للأنشطة، وافصل الرموز أو المعدات بعلامة |. الحد الأقصى ٥٠٠ صف و١ ميجابايت.",
     expectedHeaders: "عناوين أعمدة CSV",
-    chooseCsv: "اختر ملف CSV",
+    chooseCsv: "اختر ملف Excel (.xlsx) أو CSV",
     importRows: "صفوف",
     importReady: "جاهز للاستيراد",
     importNeedsCorrection: "صحح الملف قبل الاستيراد",
@@ -785,6 +785,8 @@ export const errors: Record<string, [string, string]> = {
   not_published: ["No timetable has been published yet.", "لم يُنشر أي جدول بعد."],
   invalid_course_eligibility: ["Choose instructors and student groups eligible for this course and activity type.", "اختر مدرسين ومجموعات مؤهلين لهذا المقرر ونوع النشاط."],
   course_eligibility_in_use: ["Existing activities use these instructors or groups. Update those activities before removing their eligibility.", "تستخدم أنشطة حالية هؤلاء المدرسين أو المجموعات. عدّل الأنشطة قبل إزالة الأهلية."],
+  invalid_xlsx: ["This Excel file could not be read. Save it as .xlsx and try again.", "تعذرت قراءة ملف Excel. احفظه بصيغة ‎.xlsx‎ وحاول مجددًا."],
+  empty_xlsx: ["The Excel file has no rows to import.", "ملف Excel لا يحتوي على صفوف للاستيراد."],
   invalid_csv: [
     "The file is not valid CSV. Check quoting and column counts.",
     "الملف ليس CSV صالحاً. راجع علامات الاقتباس وعدد الأعمدة.",

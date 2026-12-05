@@ -169,7 +169,7 @@ test("CSV commit uses the preview version and waits for a valid preview", async 
   Object.defineProperty(file, "text", {
     value: async () => "name,code,capacity,room_type\nRoom B,B,30,lecture\n",
   });
-  fireEvent.change(screen.getByLabelText("Choose a CSV file"), {
+  fireEvent.change(screen.getByLabelText("Choose an Excel (.xlsx) or CSV file"), {
     target: { files: [file] },
   });
   await waitFor(() =>
@@ -229,9 +229,10 @@ test("practical-day settings use explicit editable demo caps and can be disabled
   const {container} = render(<CalendarSettings ws={workspace as import("./api").Workspace} t={k => words.en[k]} lang="en" save={save} busy={false}/>);
   fireEvent.click(screen.getByRole("checkbox", {name: "Enable practical-day scheduling policy"}));
   expect((screen.getByLabelText("Student daily teaching hours") as HTMLInputElement).value).toBe("6");
-  expect((screen.getByLabelText("Instructor daily teaching hours") as HTMLInputElement).value).toBe("6");
+  // With named 90-minute periods the instructor limit is chosen in slots: 3 slots = 4.5 hours.
+  expect((screen.getByLabelText("Instructor teaching slots per day") as HTMLSelectElement).value).toBe("3");
   fireEvent.submit(container.querySelector("form")!);
-  expect(save).toHaveBeenLastCalledWith(expect.objectContaining({realism_policy: {student_daily_hours:6,instructor_daily_hours:6,spread_activity_days:true,max_consecutive_periods:3,max_idle_periods:1,compact_days:true}}));
+  expect(save).toHaveBeenLastCalledWith(expect.objectContaining({realism_policy: {student_daily_hours:6,instructor_daily_hours:4.5,spread_activity_days:true,max_consecutive_periods:3,max_idle_periods:1,compact_days:true}}));
   fireEvent.click(screen.getByRole("checkbox", {name: "Enable practical-day scheduling policy"}));
   fireEvent.submit(container.querySelector("form")!);
   expect(save).toHaveBeenLastCalledWith(expect.objectContaining({realism_policy: {}}));

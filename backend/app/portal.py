@@ -84,6 +84,36 @@ def my_schedule(user=Depends(current_user), db=Depends(db_session)):
     return {'group' if user.role == 'student' else 'instructor': who, 'run': teaching, 'exams': exams}
 
 
+@router.get('/api/me/major-schedule')
+def major_schedule(user=Depends(current_user), db=Depends(db_session)):
+    """For a student: every lecture, tutorial and lab of their major and year in the published timetable, with time and
+    place only (no instructors), so they can see the other groups' sessions of their programme."""
+    if user.role != 'student':
+        fail(403, 'permission_denied')
+    advising = db.get(AdvisingStudent, user.advising_student_id) if user.advising_student_id else None
+    home = db.get(Record, advising.group_id if advising and advising.group_id else user.group_id) if (advising or user.group_id) else None
+    row = db.scalar(select(ScheduleRun).where(ScheduleRun.published_at.isnot(None)))
+    if not home or home.kind != 'groups' or not row or not (row.result or {}).get('validation', {}).get('passed'):
+        return {'major': None, 'year': None, 'sessions': []}
+    major, year = home.data.get('major'), home.data.get('year')
+    records = {r['id']: r for r in row.snapshot['records']}
+    # Without a major on the group there is no programme to show beyond the student's own group.
+    cohort = {r['id'] for r in records.values() if r['kind'] == 'groups' and r.get('major') == major and r.get('year') == year} if major else {home.id}
+    clock = lambda m: f'{m // 60:02d}:{m % 60:02d}'
+    order = {d: i for i, d in enumerate(row.snapshot['calendar']['days'])}
+    sessions = []
+    for a in row.result['assignments']:
+        act = records.get(a['activity_id'], {})
+        if act.get('kind') != 'courses' or not cohort & set(act.get('group_ids', [])):
+            continue
+        sessions.append({'day': a['day'], 'start': clock(a['start_minute']), 'end': clock(a['end_minute']),
+                         'course': act.get('name', ''), 'section': act.get('code', ''), 'type': act.get('activity_type', ''),
+                         'groups': sorted(records[g].get('code') or records[g].get('name', '') for g in act.get('group_ids', []) if g in records),
+                         'room': records.get(a['room_id'], {}).get('code', ''), 'mine': home.id in act.get('group_ids', [])})
+    sessions.sort(key=lambda x: (order.get(x['day'], 9), x['start'], x['course'], x['section']))
+    return {'major': major, 'year': year, 'term': row.snapshot.get('term'), 'sessions': sessions}
+
+
 def csv_text(rows):
     stream = io.StringIO()
     writer = csv.writer(stream)

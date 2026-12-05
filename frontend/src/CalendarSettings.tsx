@@ -54,7 +54,9 @@ export function CalendarSettings({
           teaching_periods: namedPeriods ? REFERENCE_PERIODS : [],
           realism_policy: realistic ? {
             student_daily_hours: f.get("student_daily_hours") === "" ? null : Number(f.get("student_daily_hours")),
-            instructor_daily_hours: f.get("instructor_daily_hours") === "" ? null : Number(f.get("instructor_daily_hours")),
+            // With named 90-minute periods the limit is chosen in slots and stored as hours (3 slots = 4.5 h).
+            instructor_daily_hours: f.has("instructor_daily_slots") ? (f.get("instructor_daily_slots") === "" ? null : Number(f.get("instructor_daily_slots")) * 1.5)
+              : f.get("instructor_daily_hours") === "" ? null : Number(f.get("instructor_daily_hours")),
             spread_activity_days: f.get("spread_activity_days") === "on",
             max_consecutive_periods: f.get("max_consecutive_periods") === "" ? null : Number(f.get("max_consecutive_periods")),
             max_idle_periods: f.get("max_idle_periods") === "" ? null : Number(f.get("max_idle_periods")),
@@ -222,7 +224,12 @@ export function CalendarSettings({
           <p className="modal-description">{lang === "ar" ? "ساعات تدريس فعلية بدون الاستراحات. الفجوات هي فترات تدريس فارغة بين أول وآخر حصة. الإعدادات التجريبية قابلة للتعديل وليست سياسة جامعية معتمدة." : "Teaching hours exclude breaks. Gaps count empty teaching periods between the first and last session. Editable demo settings; not approved university policy."}</p>
           <div className="form-grid">
             <label>{lang === "ar" ? "أقصى ساعات الطالب يومياً" : "Student daily teaching hours"}<input name="student_daily_hours" type="number" min={0} max={24} step={0.5} defaultValue={savedPolicyActive ? policy?.student_daily_hours ?? "" : 6}/></label>
-            <label>{lang === "ar" ? "أقصى ساعات المدرس يومياً" : "Instructor daily teaching hours"}<input name="instructor_daily_hours" type="number" min={0} max={24} step={0.5} defaultValue={savedPolicyActive ? policy?.instructor_daily_hours ?? "" : 6}/></label>
+            {namedPeriods ? <label>{lang === "ar" ? "أقصى حصص للمدرس يومياً" : "Instructor teaching slots per day"}
+              <select name="instructor_daily_slots" defaultValue={savedPolicyActive ? (policy?.instructor_daily_hours == null ? "" : String(Math.floor(policy.instructor_daily_hours / 1.5))) : "3"}>
+                <option value="">{lang === "ar" ? "بدون حد" : "No limit"}</option>
+                {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{lang === "ar" ? `${n} ${n === 1 ? "حصة" : "حصص"} (${n * 1.5} ساعة)` : `${n} slot${n === 1 ? "" : "s"} (${n * 1.5} h)`}</option>)}
+              </select></label>
+            : <label>{lang === "ar" ? "أقصى ساعات المدرس يومياً" : "Instructor daily teaching hours"}<input name="instructor_daily_hours" type="number" min={0} max={24} step={0.5} defaultValue={savedPolicyActive ? policy?.instructor_daily_hours ?? "" : 6}/></label>}
             <label>{lang === "ar" ? "أقصى فترات متتالية" : "Maximum consecutive teaching periods"}<input name="max_consecutive_periods" type="number" min={1} max={24} step={1} defaultValue={savedPolicyActive ? policy?.max_consecutive_periods ?? "" : 3}/></label>
             <label>{lang === "ar" ? "أقصى فترات فراغ يومياً" : "Maximum idle teaching periods per day"}<input name="max_idle_periods" type="number" min={0} max={24} step={1} defaultValue={savedPolicyActive ? policy?.max_idle_periods ?? "" : 1}/></label>
           </div>

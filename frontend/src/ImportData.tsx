@@ -36,7 +36,8 @@ export function ImportData({
   const [text, setText] = useState(""),
     [preview, setPreview] = useState<Preview | null>(null),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [sheet, setSheet] = useState("");
   const explain = (code: string) =>
     errors[code]?.[lang === "ar" ? 1 : 0] || t("unsaved");
   const perform = async (commit = false) => {
@@ -80,7 +81,7 @@ export function ImportData({
         {t("chooseCsv")}
         <input
           type="file"
-          accept=".csv,text/csv"
+          accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           disabled={busy}
           onChange={async (e) => {
             const file = e.target.files?.[0];
@@ -93,16 +94,26 @@ export function ImportData({
               return;
             }
             setBusy(true);
+            setSheet("");
             try {
-              setText(await file.text());
-            } catch {
-              setError(explain("invalid_csv"));
+              if (/\.xlsx$/i.test(file.name)) {
+                // Excel: the server reads the sheet for this kind into the same rows as a CSV file.
+                const bytes = new Uint8Array(await file.arrayBuffer());
+                let binary = "";
+                for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+                const read = await api<{ sheet: string; sheets: string[]; rows: number; csv: string }>(`/imports/${kind}/xlsx`, "POST", { data: btoa(binary) });
+                setText(read.csv);
+                setSheet(read.sheets.length > 1 ? (lang === "ar" ? `تمت قراءة الورقة «${read.sheet}» (${read.rows} صفًا).` : `Read the sheet “${read.sheet}” (${read.rows} rows).`) : "");
+              } else setText(await file.text());
+            } catch (err) {
+              setError(explain(err instanceof ApiError ? err.code : "invalid_csv"));
             } finally {
               setBusy(false);
             }
           }}
         />
       </label>
+      {sheet && <p role="status" className="room-type-help">{sheet}</p>}
       {error && (
         <div className="error" role="alert">
           {error}

@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session as DB
 from app.academic import validate_record
 from app.dependencies import administrator, db_session, event, fail, lock_workspace
 from app.models import Record, Workspace
-from app.schemas import CSVInput
+from app.schemas import CSVInput, Strict
+from pydantic import Field
 
 router = APIRouter()
 HEADERS = {
@@ -161,3 +162,58 @@ def commit(
     )
     db.commit()
     return {"count": result["count"], "version": ws.version}
+
+
+class XlsxInput(Strict):
+    """An Excel workbook (.xlsx), base64-encoded, of at most about 2 MB."""
+    data: str = Field(min_length=1, max_length=2_800_000)
+
+
+SHEET_NAMES = {"instructors": ("instructors", "instructor", "staff", "teachers", "المدرسين", "المدرسون"),
+               "groups": ("groups", "group", "student groups", "المجموعات"),
+               "rooms": ("rooms", "room", "القاعات"),
+               "courses": ("courses", "course", "activities", "teaching activities", "المقررات")}
+
+
+def xlsx_to_csv(kind, raw):
+    """The sheet for this kind as CSV text: the sheet named after it, else the first sheet whose header row has the
+    required columns, else the first sheet. Formulas give their values; whole numbers lose their '.0'."""
+    from openpyxl import load_workbook
+    try:
+        wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    except Exception:
+        fail(422, "invalid_xlsx")
+    def rows_of(ws):
+        out = []
+        for row in ws.iter_rows(values_only=True):
+            cells = ["" if v is None else (str(int(v)) if isinstance(v, float) and v.is_integer() else v.isoformat()[:10] if hasattr(v, "isoformat") else str(v)).strip() for v in row]
+            while cells and cells[-1] == "":
+                cells.pop()
+            if any(cells):
+                out.append(cells)
+        return out
+    sheets = [(ws.title, rows_of(ws)) for ws in wb.worksheets]
+    required = [h for h in HEADERS[kind] if h not in OPTIONAL]
+    named = next(((n, r) for n, r in sheets if n.strip().lower() in SHEET_NAMES[kind]), None)
+    headed = next(((n, r) for n, r in sheets if r and all(h in [c.strip().lower() for c in r[0]] for h in required)), None)
+    name, rows = named or headed or (sheets[0] if sheets else ("", []))
+    if not rows:
+        fail(422, "empty_xlsx")
+    stream = io.StringIO()
+    writer = csv.writer(stream)
+    writer.writerow([c.strip().lower() for c in rows[0]])
+    writer.writerows(rows[1:])
+    return {"sheet": name, "sheets": [n for n, _ in sheets], "rows": len(rows) - 1, "csv": stream.getvalue()}
+
+
+@router.post("/api/imports/{kind}/xlsx")
+def import_xlsx(kind: str, body: XlsxInput, user=Depends(administrator)):
+    """Read an Excel workbook into the CSV text the preview and commit steps take."""
+    import base64, binascii
+    if kind not in HEADERS:
+        fail(404, "not_found")
+    try:
+        raw = base64.b64decode(body.data, validate=True)
+    except (binascii.Error, ValueError):
+        fail(422, "invalid_xlsx")
+    return xlsx_to_csv(kind, raw)

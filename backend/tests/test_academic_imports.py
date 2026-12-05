@@ -96,3 +96,21 @@ def test_relational_migration_roundtrip_preserves_inputs_and_equipment(environme
             record['course_id'] = next(r for r in before['records'] if r['id'] == record['id']).get('course_id')
     assert before['records']==after_records
     assert before['version']==after['version']
+
+
+def test_excel_workbook_is_read_into_csv(environment):
+    import base64, io
+    from openpyxl import Workbook
+    client,_=environment
+    workbook=Workbook(); notes=workbook.active; notes.title='Notes'; notes.append(['Fill in the Rooms sheet'])
+    rooms=workbook.create_sheet('Rooms'); rooms.append(['name','code','capacity','room_type']); rooms.append(['Room A','A',30,'lecture']); rooms.append([None,None,None,None])
+    buffer=io.BytesIO(); workbook.save(buffer)
+    body={'data':base64.b64encode(buffer.getvalue()).decode()}
+    assert client.post('/api/imports/rooms/xlsx',json=body).status_code==401
+    login(client)
+    read=client.post('/api/imports/rooms/xlsx',json=body).json()
+    assert read['sheet']=='Rooms' and read['sheets']==['Notes','Rooms'] and read['rows']==1
+    assert read['csv'].splitlines()==['name,code,capacity,room_type','Room A,A,30,lecture']
+    assert client.post('/api/imports/rooms/preview',json={'csv':read['csv']}).json()['valid'] is True
+    bad=client.post('/api/imports/rooms/xlsx',json={'data':base64.b64encode(b'not a workbook').decode()})
+    assert bad.status_code==422 and bad.json()['detail']=='invalid_xlsx'

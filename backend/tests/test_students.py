@@ -85,3 +85,30 @@ def test_instructor_sees_only_own_published_sessions_and_duties(environment):
     assert exported.status_code == 200 and 'Course' in exported.text and 'Other course' not in exported.text
     login(client)
     assert 'Other course' in client.get(f'/api/schedules/{run_id}/export.csv').text
+
+
+def test_student_sees_major_schedule_without_instructors(environment):
+    client, factory = environment
+    login(client)
+    setup_data(client, factory)
+    group = next(r for r in client.get('/api/workspace').json()['records'] if r['kind'] == 'groups')
+    assert client.put(f"/api/records/groups/{group['id']}", headers=version(client), json={'name': 'G', 'code': 'G', 'size': 20, 'major': 'CS', 'year': 2}).status_code == 200
+    same = client.post('/api/records/groups', headers=version(client), json={'name': 'G2', 'code': 'G2', 'size': 10, 'major': 'CS', 'year': 2}).json()
+    other = client.post('/api/records/groups', headers=version(client), json={'name': 'B1', 'code': 'B1', 'size': 10, 'major': 'BA', 'year': 2}).json()
+    for code, gid in (('CS-T', same['id']), ('BA-T', other['id'])):
+        assert client.post('/api/records/courses', headers=version(client), json={'name': code, 'code': code, 'activity_type': 'tutorial', 'sessions': 1, 'duration': 60, 'eligible_instructors': ['teacher'], 'group_ids': [gid]}).status_code == 201
+    response = client.post('/api/users', json={'name': 'Student', 'email': 's@example.test', 'role': 'student', 'group_id': group['id']})
+    with factory.begin() as db:
+        db.get(User, response.json()['user']['id']).password = hash_password('test-password-123')
+    run_id = start(client).json()['id']
+    assert process_one(factory)
+    assert client.post(f'/api/schedules/{run_id}/publish', headers=version(client)).status_code == 200
+    assert client.get('/api/me/major-schedule').status_code == 403
+    login(client, 's@example.test')
+    data = client.get('/api/me/major-schedule').json()
+    assert data['major'] == 'CS' and data['year'] == 2
+    courses = [s['course'] for s in data['sessions']]
+    assert sorted(courses) == ['CS-T', 'Course', 'Course']
+    assert all(s['mine'] == (s['course'] == 'Course') for s in data['sessions'])
+    assert all(set(s) == {'day', 'start', 'end', 'course', 'section', 'type', 'groups', 'room', 'mine'} for s in data['sessions'])
+    assert 'teacher' not in str(data).lower()

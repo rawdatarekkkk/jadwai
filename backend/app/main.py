@@ -338,5 +338,7 @@ app.include_router(scenarios_router)
 
 from app.portal import router as portal_router
 app.include_router(portal_router)
+from app.student_assistant import router as student_assistant_router
+app.include_router(student_assistant_router)
 from app.advising import router as advising_router
 app.include_router(advising_router)

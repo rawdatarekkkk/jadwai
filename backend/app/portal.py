@@ -90,6 +90,10 @@ def major_schedule(user=Depends(current_user), db=Depends(db_session)):
     place only (no instructors), so they can see the other groups' sessions of their programme."""
     if user.role != 'student':
         fail(403, 'permission_denied')
+    return major_data(db, user)
+
+
+def major_data(db, user):
     advising = db.get(AdvisingStudent, user.advising_student_id) if user.advising_student_id else None
     home = db.get(Record, advising.group_id if advising and advising.group_id else user.group_id) if (advising or user.group_id) else None
     row = db.scalar(select(ScheduleRun).where(ScheduleRun.published_at.isnot(None)))

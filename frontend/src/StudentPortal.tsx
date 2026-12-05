@@ -4,6 +4,7 @@ import { ScheduleGrid } from "./ScheduleGrid";
 import { MyAccount } from "./Accounts";
 import { Icon, Modal } from "./components";
 import { words, type Word } from "./i18n";
+import { StudentJai } from "./StudentJai";
 
 type Exam = { course_code: string; course_name: string; date: string; start_time: string; end_time: string; halls: string[]; role: "student" | "invigilator" | "course" };
 type MajorSession = { day: string; start: string; end: string; course: string; section: string; type: string; groups: string[]; room: string; mine: boolean };
@@ -44,6 +45,6 @@ export function StudentPortal({user, lang, setLang, onSignedOut}: {user: User; l
     {!!data?.exams.length && <section className="panel"><h2>{teacher ? (ar ? "الامتحانات" : "Exams") : t("myExams")}</h2><table className="source-timetable-table"><thead><tr><th>{ar ? "التاريخ" : "Date"}</th><th>{ar ? "الوقت" : "Time"}</th><th>{ar ? "المقرر" : "Course"}</th><th>{t("examHalls")}</th>{teacher && <th>{ar ? "الدور" : "Role"}</th>}</tr></thead><tbody>
       {data.exams.map(e => <tr key={`${e.course_code}-${e.date}-${e.role}`}><td><bdi>{e.date}</bdi></td><td><bdi>{e.start_time}–{e.end_time}</bdi></td><td>{e.course_name} · {e.course_code}</td><td>{e.halls.join(", ")}</td>{teacher && <td>{e.role === "invigilator" ? t("invigilation") : ar ? "امتحان مقررك" : "Your course"}</td>}</tr>)}
     </tbody></table></section>}
-    </main>{account && <Modal title={t("myAccount")} close={() => setAccount(false)} t={t}><MyAccount user={user} t={t} lang={lang} onSignedOut={onSignedOut}/></Modal>}
+    </main>{!teacher && !account && <StudentJai lang={lang}/>}{account && <Modal title={t("myAccount")} close={() => setAccount(false)} t={t}><MyAccount user={user} t={t} lang={lang} onSignedOut={onSignedOut}/></Modal>}
   </div>;
 }

@@ -29,7 +29,8 @@ def workspace_lock(db, read=False):
 def current_user(request: Request, db: DB = Depends(db_session)):
     # One lock order for all account/input writes prevents privilege-revocation
     # races and shared-lock upgrade deadlocks. Reads hold a shared lock.
-    workspace_lock(db, read=request.method in ("GET", "HEAD", "OPTIONS"))
+    # Asking the student JAI is a POST (the question goes in the body) but only reads.
+    workspace_lock(db, read=request.method in ("GET", "HEAD", "OPTIONS") or request.url.path == "/api/me/assistant")
     session = db.get(Session, token_hash(request.cookies.get("jadwai_session", "")))
     if not session or session.expires_at < utcnow():
         fail(401, "session_expired")
@@ -46,6 +47,7 @@ def current_user(request: Request, db: DB = Depends(db_session)):
         if user.role != "administrator" and request.url.path not in (
             "/api/auth/logout",
             "/api/auth/password",
+            "/api/me/assistant",
         ):
             fail(403, "permission_denied")
     return user

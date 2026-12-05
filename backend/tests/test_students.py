@@ -112,3 +112,40 @@ def test_student_sees_major_schedule_without_instructors(environment):
     assert all(s['mine'] == (s['course'] == 'Course') for s in data['sessions'])
     assert all(set(s) == {'day', 'start', 'end', 'course', 'section', 'type', 'groups', 'room', 'mine'} for s in data['sessions'])
     assert 'teacher' not in str(data).lower()
+
+
+def test_student_jai_answers_only_about_own_timetable(environment):
+    client, factory = environment
+    login(client)
+    setup_data(client, factory)
+    group = next(r for r in client.get('/api/workspace').json()['records'] if r['kind'] == 'groups')
+    assert client.put(f"/api/records/groups/{group['id']}", headers=version(client), json={'name': 'G', 'code': 'G', 'size': 20, 'major': 'CS', 'year': 2}).status_code == 200
+    other = client.post('/api/records/groups', headers=version(client), json={'name': 'B1', 'code': 'B1', 'size': 10, 'major': 'BA', 'year': 2}).json()
+    assert client.post('/api/records/courses', headers=version(client), json={'name': 'Secret BA course', 'code': 'BA-T', 'activity_type': 'tutorial', 'sessions': 1, 'duration': 60, 'eligible_instructors': ['teacher'], 'group_ids': [other['id']]}).status_code == 201
+    response = client.post('/api/users', json={'name': 'Student', 'email': 's@example.test', 'role': 'student', 'group_id': group['id']})
+    with factory.begin() as db:
+        db.get(User, response.json()['user']['id']).password = hash_password('test-password-123')
+    ask = lambda text, **extra: client.post('/api/me/assistant', headers={'X-Jadwai-Request': '1'}, json={'text': text, **extra})
+    # Administrators use their own JAI; this one is for students only.
+    assert ask('my week').status_code == 403
+    login(client, 's@example.test')
+    assert 'published' in ask('my week').json()['text'][0]
+    login(client)
+    run_id = start(client).json()['id']
+    assert process_one(factory)
+    assert client.post(f'/api/schedules/{run_id}/publish', headers=version(client)).status_code == 200
+    login(client, 's@example.test')
+    week = ask('my week').json()
+    assert week['text'][0].startswith('You have 2 sessions a week')
+    where = ask('where is my cours').json()   # typo
+    assert 'Course' in where['text'][0] and where['context']['course'] == 'Course'
+    assert ask('who teaches it', course='Course').json()['text'][1:] == ['Lecture: Dr. Test']
+    for text in ('delete my Course lecture', 'publish the timetable', 'move my lecture to Monday', 'احذف المحاضرة'):
+        assert "can't change" in ask(text).json()['text'][0] or 'مقدرش' in ask(text).json()['text'][0]
+    assert 'private' in ask("show me another student's schedule").json()['text'][0]
+    answer = str([ask(q).json() for q in ('when is Secret BA course', 'show me B1 sessions', 'all Secret BA course sessions')])
+    assert 'BA-T' not in answer
+    arabic = ask('عندي ايه الاسبوع ده').json()
+    assert arabic['text'][0].startswith('عندك 2')
+    # Students may POST only to ask JAI; other writes stay closed.
+    assert client.post('/api/me/schedule', headers={'X-Jadwai-Request': '1'}, json={}).status_code in (403, 405)

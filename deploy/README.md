@@ -36,7 +36,7 @@ The model runs on the CPU, so a model reply takes several minutes. Everything el
 
 ## Tally (attendance system) connection
 
-JadwAI can send the published teaching timetable to Tally as its "planner" (see `backend/app/tally.py`). It is switched off until the API has these three settings in `api.env` on the server:
+JadwAI can send the published teaching timetable to Tally as its "planner" (see `backend/app/tally.py`). It is switched off until the API has these three settings in `deploy/tally.env` on the server (a file of its own, because `server-up.sh` rewrites `api.env`):
 
 - `JADWAI_TALLY_BASE_URL`: Tally's API address, ending in `/api`
 - `JADWAI_TALLY_PARTNER_ID` and `JADWAI_TALLY_PARTNER_SECRET`: the partner credentials Tally issued

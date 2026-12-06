@@ -12,7 +12,7 @@ if [ ! -f .env ]; then
 fi
 set -a; . ./.env; set +a
 [ -f runtime.env ] || echo "DATABASE_URL=postgresql+psycopg://jadwai_owner:${DB_OWNER_PASSWORD}@db:5432/jadwai" > runtime.env
-touch api.env worker.env
+touch api.env worker.env tally.env
 
 docker compose build
 docker compose up -d --wait db

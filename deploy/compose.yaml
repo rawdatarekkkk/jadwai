@@ -19,7 +19,8 @@ services:
   api:
     build: { context: .., dockerfile: ops/Dockerfile.backend }
     image: jadwai-backend
-    env_file: [api.env]
+    # tally.env: the Tally partner settings (server only, never rewritten by server-up.sh).
+    env_file: [api.env, tally.env]
     environment: &ai
       JADWAI_AI_ENABLED: "true"
       JADWAI_AI_PROVIDER: local

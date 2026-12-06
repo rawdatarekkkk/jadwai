@@ -19,6 +19,7 @@ import { GroupHierarchy } from "./GroupHierarchy";
 import { Timetable } from "./Timetable";
 import { ImportData } from "./ImportData";
 import { CalendarSettings } from "./CalendarSettings";
+import { TallyConnect, TallyPanel } from "./Tally";
 import { Accounts, MyAccount, ResetAccess } from "./Accounts";
 
 import {
@@ -69,6 +70,10 @@ export default function App() {
   const [jaiUsed, setJaiUsed] = useState(false);  // keep the chat (and its messages) once opened
   const [accountOpen, setAccountOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [tallyOpen, setTallyOpen] = useState(false);
+  // Tally (an attendance system) sends a university administrator to /connect/tally to link JadwAI.
+  const [tallyConnect, setTallyConnect] = useState(() => window.location.pathname === "/connect/tally");
+  const endTallyConnect = () => { window.history.replaceState(null, "", "/"); setTallyConnect(false); };
   const [importOpen, setImportOpen] = useState(false);
   const [courseSetupOpen, setCourseSetupOpen] = useState(false);
   const [advisingOpen, setAdvisingOpen] = useState(false);
@@ -84,6 +89,7 @@ export default function App() {
     setPage("overview");
     setAccountOpen(false);
     setCalendarOpen(false);
+    setTallyOpen(false);
     setImportOpen(false);
     setSessionExpired(false);
     setModal(null);
@@ -970,7 +976,7 @@ export default function App() {
                   )}
                 </>
               )}
-              {page === "timetable" && user.role === "administrator" && <div className="schedule-mode"><button className={scheduleMode==="teaching"?"selected":""} onClick={()=>setScheduleMode("teaching")}>{lang==="ar"?"جدول التدريس":"Teaching timetable"}</button><button className={scheduleMode==="exams"?"selected":""} onClick={()=>setScheduleMode("exams")}>{lang==="ar"?"جدول الامتحانات":"Exam timetable"}</button></div>}
+              {page === "timetable" && user.role === "administrator" && <div className="schedule-mode"><button className={scheduleMode==="teaching"?"selected":""} onClick={()=>setScheduleMode("teaching")}>{lang==="ar"?"جدول التدريس":"Teaching timetable"}</button><button className={scheduleMode==="exams"?"selected":""} onClick={()=>setScheduleMode("exams")}>{lang==="ar"?"جدول الامتحانات":"Exam timetable"}</button>{scheduleMode==="teaching"&&<button className="tally-open" onClick={()=>setTallyOpen(true)}>{lang==="ar"?"إرسال إلى Tally":"Send to Tally"}</button>}</div>}
               {page === "timetable" && scheduleMode === "exams" && user.role === "administrator" && <ExamSchedule ws={ws} lang={lang}/>}
               {page === "timetable" && (scheduleMode === "teaching" || user.role !== "administrator") && (
                 <Timetable
@@ -1063,6 +1069,16 @@ export default function App() {
             setToast(t("importComplete"));
           }}
         />
+      )}
+      {tallyOpen && user.role === "administrator" && (
+        <Modal title={lang === "ar" ? "إرسال الجدول إلى Tally" : "Send the timetable to Tally"} close={() => setTallyOpen(false)} t={t}>
+          <TallyPanel lang={lang} />
+        </Modal>
+      )}
+      {tallyConnect && ws && (
+        <Modal title={lang === "ar" ? "ربط JadwAI بـ Tally" : "Connect JadwAI to Tally"} close={endTallyConnect} t={t}>
+          <TallyConnect lang={lang} workspace={ws.name} administrator={user.role === "administrator"} close={endTallyConnect} />
+        </Modal>
       )}
       {calendarOpen && ws && (
         <Modal

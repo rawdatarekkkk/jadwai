@@ -342,3 +342,6 @@ from app.student_assistant import router as student_assistant_router
 app.include_router(student_assistant_router)
 from app.advising import router as advising_router
 app.include_router(advising_router)
+
+from app.tally import router as tally_router
+app.include_router(tally_router)

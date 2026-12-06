@@ -33,3 +33,12 @@ The model runs on the CPU, so a model reply takes several minutes. Everything el
 - `deploy/data/` holds the database copy. It is git-ignored.
 - The API and worker connect with least-privilege roles. Only the one-off `migrate` and `provision` jobs use the owner role.
 - Ollama listens only to the Docker networks; the firewall blocks it from the internet.
+
+## Tally (attendance system) connection
+
+JadwAI can send the published teaching timetable to Tally as its "planner" (see `backend/app/tally.py`). It is switched off until the API has these three settings in `api.env` on the server:
+
+- `JADWAI_TALLY_BASE_URL`: Tally's API address, ending in `/api`
+- `JADWAI_TALLY_PARTNER_ID` and `JADWAI_TALLY_PARTNER_SECRET`: the partner credentials Tally issued
+
+The credentials are kept locally in the git-ignored `data-entry/tally-partner.env`. Never commit them or print them. Tally's administrator starts the connection, which redirects to `https://<site>/connect/tally`. To try the flow without the real Tally, run `backend/.venv/bin/python scripts/fake_tally_server.py` and point the API at `http://127.0.0.1:8099/api` with partner `partner-1` and secret `s3cret`.

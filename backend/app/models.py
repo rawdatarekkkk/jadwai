@@ -562,3 +562,46 @@ class AssistantMessage(Base):
     role: Mapped[str] = mapped_column(String(10))
     body: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class TallyLink(Base):
+    """The university in Tally (an attendance system) that this workspace sends its timetable to."""
+    __tablename__ = "tally_link"
+    workspace_id: Mapped[int] = mapped_column(ForeignKey("workspace.id"), primary_key=True)
+    university: Mapped[str] = mapped_column(String(100))
+    university_name: Mapped[str] = mapped_column(String(200), default="")
+    from_term: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    token_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    api_base: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    linked_by: Mapped[str] = mapped_column(ForeignKey("app_user.id"))
+    linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class TallyStaffEmail(Base):
+    """The email Tally knows an instructor by (Tally refers to staff only by email)."""
+    __tablename__ = "tally_staff_email"
+    instructor_id: Mapped[str] = mapped_column(ForeignKey("record.id", ondelete="CASCADE"), primary_key=True)
+    email: Mapped[str] = mapped_column(String(200))
+
+
+class TallyPublish(Base):
+    """One timetable publish to Tally: the rows sent, Tally's dry-run outcome and what happened to it."""
+    __tablename__ = "tally_publish"
+    __table_args__ = (
+        CheckConstraint("state IN ('checked','applied','held','approved','declined','failed')", name="tally_publish_state"),
+        Index("tally_publish_term", "university", "term_code", "created_at"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    university: Mapped[str] = mapped_column(String(100))
+    term_code: Mapped[str] = mapped_column(String(40))
+    publish_id: Mapped[str] = mapped_column(String(100))
+    version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("schedule_run.id", ondelete="SET NULL"), nullable=True)
+    state: Mapped[str] = mapped_column(String(20))
+    fingerprint: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    outcome: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    rows: Mapped[dict] = mapped_column(JSON)
+    note: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("app_user.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

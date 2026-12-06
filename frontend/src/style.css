@@ -3827,3 +3827,14 @@ legend small {
 .student-major .major-day h3 { margin:0 0 6px; }
 .student-major tr.mine td { background:#eef5ec; font-weight:600; }
 .student-jai .jai-type-head { font-weight: 700; margin-top: 8px; color: #2f5a3a; }
+
+/* Tally (attendance system) integration */
+.schedule-mode .tally-open { margin-inline-start: auto; }
+.tally-panel h3 { margin: 18px 0 6px; font-size: 1rem; }
+.tally-panel table { width: 100%; table-layout: fixed; }
+.tally-panel td, .tally-panel th { overflow-wrap: anywhere; }
+.tally-staff th:last-child { width: 45%; }
+.tally-panel .source-timetable-table input { width: 100%; min-width: 0; box-sizing: border-box; }
+.tally-staff { max-height: 340px; overflow: auto; }
+.tally-refused { max-height: 200px; overflow: auto; font-size: 0.85rem; }
+.tally-disconnect { margin-top: 20px; }

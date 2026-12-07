@@ -413,3 +413,15 @@ def test_only_signed_in_administrators_with_the_request_header(tally):
     assert client.get("/api/tally").status_code == 403
     assert client.post("/api/tally/check", json={"term_code": TERM}).status_code == 403
     assert fake.links == {}
+
+
+def test_every_table_is_granted_to_the_runtime_roles():
+    """The server's API runs as a restricted role; a table missing from provision.py fails only in production."""
+    import re
+    from pathlib import Path
+    from app.models import Base
+    source = Path("app/provision.py").read_text()
+    granted = set(re.findall(r"[a-z_]+", " ".join(re.findall(r"GRANT [A-Z,]+ ON ([a-z_,]+|\{app_tables\})", source))))
+    granted |= set(re.search(r'app_tables = "([^"]+)"', source).group(1).split(","))
+    missing = sorted(set(Base.metadata.tables) - granted)
+    assert missing == [], f"not granted in provision.py: {missing}"

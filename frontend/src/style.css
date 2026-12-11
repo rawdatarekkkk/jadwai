@@ -3838,3 +3838,12 @@ legend small {
 .tally-staff { max-height: 340px; overflow: auto; }
 .tally-refused { max-height: 200px; overflow: auto; font-size: 0.85rem; }
 .tally-disconnect { margin-top: 20px; }
+.staff-planning-summary h3 { margin: 16px 0 6px; font-size: 15px; }
+.staff-planning-summary ul { margin: 0 0 8px; padding-inline-start: 20px; line-height: 1.6; }
+.staff-planning-summary details { margin: 8px 0; }
+.staff-planning-summary details table { margin-top: 6px; }
+.staff-planning-summary .checkbox-line { display: flex; flex-direction: row; gap: 8px; align-items: flex-start; font-weight: 500; margin: 8px 0; }
+.staff-planning-summary .checkbox-line input { margin-top: 3px; width: auto; }
+.staff-planning-replace p { margin: 0 0 6px; }
+.staff-planning-summary .staff-planning-replace { display: block; }
+.staff-planning-summary .staff-planning-replace .checkbox-line { color: inherit; font-weight: 650; }

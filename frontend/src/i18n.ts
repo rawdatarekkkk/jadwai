@@ -787,6 +787,9 @@ export const errors: Record<string, [string, string]> = {
   course_eligibility_in_use: ["Existing activities use these instructors or groups. Update those activities before removing their eligibility.", "تستخدم أنشطة حالية هؤلاء المدرسين أو المجموعات. عدّل الأنشطة قبل إزالة الأهلية."],
   invalid_xlsx: ["This Excel file could not be read. Save it as .xlsx and try again.", "تعذرت قراءة ملف Excel. احفظه بصيغة ‎.xlsx‎ وحاول مجددًا."],
   empty_xlsx: ["The Excel file has no rows to import.", "ملف Excel لا يحتوي على صفوف للاستيراد."],
+  not_staff_planning: ["This workbook isn't a staff planning: no sheet has the columns Course Code, Course Name, Offered to, Course hours and No. of Tuts/Labs Groups in row 3.", "هذا الملف ليس خطة توزيع أعضاء هيئة التدريس: لا توجد ورقة بها الأعمدة Course Code وCourse Name وOffered to وCourse hours وNo. of Tuts/Labs Groups في الصف 3."],
+  academic_data_exists: ["The workspace already has staff, groups or courses. Tick “Replace the current staff, groups and courses” to import.", "مساحة العمل بها أعضاء هيئة تدريس أو مجموعات أو مقررات. فعّل «استبدال أعضاء هيئة التدريس والمجموعات والمقررات الحالية» للاستيراد."],
+  stale_preview: ["The file changed after the preview. Choose it again.", "تغير الملف بعد المعاينة. اختره مرة أخرى."],
   invalid_csv: [
     "The file is not valid CSV. Check quoting and column counts.",
     "الملف ليس CSV صالحاً. راجع علامات الاقتباس وعدد الأعمدة.",

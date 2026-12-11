@@ -18,6 +18,7 @@ import { AssignmentLocks } from "./AssignmentLocks";
 import { GroupHierarchy } from "./GroupHierarchy";
 import { Timetable } from "./Timetable";
 import { ImportData } from "./ImportData";
+import { StaffPlanningImport } from "./StaffPlanningImport";
 import { CalendarSettings } from "./CalendarSettings";
 import { TallyConnect, TallyPanel } from "./Tally";
 import { Accounts, MyAccount, ResetAccess } from "./Accounts";
@@ -74,7 +75,7 @@ export default function App() {
   // Tally (an attendance system) sends a university administrator to /connect/tally to link JadwAI.
   const [tallyConnect, setTallyConnect] = useState(() => window.location.pathname === "/connect/tally");
   const endTallyConnect = () => { window.history.replaceState(null, "", "/"); setTallyConnect(false); };
-  const [importOpen, setImportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false), [planningOpen, setPlanningOpen] = useState(false);
   const [courseSetupOpen, setCourseSetupOpen] = useState(false);
   const [advisingOpen, setAdvisingOpen] = useState(false);
   const [scheduleMode,setScheduleMode] = useState<"teaching"|"exams">("teaching");
@@ -718,6 +719,7 @@ export default function App() {
                           {t("importCsv")}
                         </button>
                       )}
+                      {user.role === "administrator" && <button className="btn white" onClick={() => setPlanningOpen(true)}><Icon name="book" size={16}/>{lang === "ar" ? "استيراد خطة التوزيع" : "Import staff planning"}</button>}
                       {kind === "courses" && user.role === "administrator" && <button className="btn white" onClick={() => setCourseSetupOpen(true)}><Icon name="sliders" size={16}/>{t("courseSetup")}</button>}
                       {kind === "groups" && user.role === "administrator" && <button className="btn white" onClick={() => setAdvisingOpen(true)}><Icon name="people" size={16}/>{lang === "ar" ? "طلاب الإرشاد" : "Advising students"}</button>}
                       <button
@@ -1069,6 +1071,10 @@ export default function App() {
             setToast(t("importComplete"));
           }}
         />
+      )}
+      {planningOpen && user.role === "administrator" && (
+        <StaffPlanningImport t={t} lang={lang} close={() => setPlanningOpen(false)}
+          onImported={async () => { await refresh(); setToast(t("importComplete")); }} />
       )}
       {tallyOpen && user.role === "administrator" && (
         <Modal title={lang === "ar" ? "إرسال الجدول إلى Tally" : "Send the timetable to Tally"} close={() => setTallyOpen(false)} t={t}>

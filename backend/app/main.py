@@ -54,6 +54,8 @@ def root():
 app.include_router(accounts_router)
 from app.assistant import router as assistant_router
 app.include_router(assistant_router)
+from app.staff_planning import router as staff_planning_router
+app.include_router(staff_planning_router)  # before the generic /api/imports/{kind} routes
 app.include_router(import_router)
 app.include_router(locks_router)
 app.include_router(schedules_router)
